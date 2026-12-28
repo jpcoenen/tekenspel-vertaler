@@ -979,7 +979,7 @@ async function stuur(extra,stil){
     if(extra)toon('Speelt langer en trager. Stop zodra iedereen de kaarten heeft.');s.start();teken();const stop=s.stop.bind(s);s.stop=()=>{weg=true;stop()};
     await new Promise(r=>s.onended=r);geluid.nu=null;
     if(geluid.opnieuw){geluid.opnieuw=false;return stuur(extra,stil)}
-    if(ctl||stil&&!weg){teken();return}const t=weg?'Geluid gestopt.':extra?'Nog eens verstuurd.':'Verstuurd met geluid.';toon(t,false,[['Extra zeker',()=>stuur(true)]]);setTimeout(()=>{if(bericht===t&&!geluid.nu)toon('')},15e3)
+    if(ctl||stil||let_&&bericht){teken();return}const t=weg?'Geluid gestopt.':extra?'Nog eens verstuurd.':'Verstuurd met geluid.';toon(t,false,[['Extra zeker',()=>stuur(true)]]);setTimeout(()=>{if(bericht===t&&!geluid.nu)toon('')},15e3)
   }catch(e){geluid.nu=null;toon('Geluid afspelen lukt nu niet. Tik op de geluidsknop.',true)}}
 let autoNr=0;
 async function vanzelf(){if(!geluid.auto)return;const mijn=++autoNr; // wacht tot het lezen en vertalen klaar is, en stuur dan alleen wat gasten nog niet hebben
