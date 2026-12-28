@@ -27,9 +27,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #tafel{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
 .kaart{background:var(--paper);color:var(--ink);border-radius:14px;flex:1 0 auto;display:flex;padding:3px 10px 4px 0}
 .kaart>b{font:800 30px/1 Grandstander,sans-serif;width:44px;padding-top:10px;text-align:center;flex:none}
-.kaart ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:grid;align-content:start;padding-top:var(--schuif,0)} /* pas() bepaalt de rijhoogtes */
-.kaart li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:calc(var(--f)*.5);padding-top:var(--rand,0);font:700 var(--f)/1.12 Grandstander,sans-serif}
-.kaart span{font-size:calc(var(--f)*var(--s,1));line-height:calc(var(--f)*1.12);margin-top:calc(var(--f)*(.055*var(--s,1) - .016))} /* midden van de eerste regel op het midden van het rondje */
+.kaart ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:grid;align-content:start} /* pas() bepaalt de rijhoogtes */
+.kaart li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(var(--f)*.5);font:700 var(--f)/1.12 Grandstander,sans-serif}
+.kaart span{font-size:calc(var(--f)*var(--s,1));line-height:calc(var(--f)*1.12);position:relative;top:calc(var(--f)*.055*var(--s,1))} /* nummer op het midden van de hele tekst */
 .kaart .breek{hyphens:auto;overflow-wrap:anywhere}
 .kaart i{font-style:normal;font-size:.68em;line-height:1;width:1.6em;height:1.6em;padding-top:.21em;border-radius:50%;background:var(--k);color:var(--on);display:grid;place-items:center}
 .kaart.leeg{background:none;color:inherit;border:2px dashed currentColor;align-items:center;gap:8px;font-weight:700}
@@ -81,15 +81,14 @@ function pas(){
   const past=(f,gelijk,breek)=>{t.style.setProperty('--f',f+'px');sp.forEach(e=>{e.className='';e.style.setProperty('--s',1)});
     const s=sp.map(e=>e.scrollWidth>e.clientWidth+1?e.clientWidth/e.scrollWidth*.985:1),mis=x=>x<(los?.85:.5)||x<1&&x*f<12;if(!breek&&s.some(mis))return false;
     sp.forEach((e,i)=>mis(s[i])?e.className='breek':e.style.setProperty('--s',s[i].toFixed(3)));
-    hoog=rijen.map(r=>Math.max(...r.map(l=>{const [i,w]=[...l.children].map(x=>x.getBoundingClientRect());return Math.max(i.bottom,w.bottom)-i.top})));
+    hoog=rijen.map(r=>Math.max(...r.map(l=>{const [i,w]=[...l.children].map(x=>x.getBoundingClientRect());return Math.max(i.height,w.height)})));
     nodig=hoog.map(h=>h+f*(h>1.7*f?.15:0));return(gelijk?Math.max(...nodig)*7:som(nodig))<=ruimte};
   const pasf=(...hoe)=>{const hi=los?48:Math.max(13,Math.min(56,ruimte/7*.72));zoek(12,hi,f=>past(f,...hoe));return past(parseFloat(t.style.getPropertyValue('--f')),...hoe)};
   !los&&pasf(true)||pasf()||!los&&pasf(true,true)||pasf(false,true);
   // de ruimte die over is gaat naar de laagste rijen, zodat de nummers zo gelijk mogelijk verdeeld zijn
   const over=som(nodig)>ruimte;let r=over?0:ruimte/nodig.length;if(!over)for(const _ of nodig){const v=nodig.filter(x=>x>r);r=(ruimte-som(v))/(nodig.length-v.length)}
-  const rij=nodig.map(x=>Math.max(x,r)),rand=Math.min(...rij.map((x,i)=>x-hoog[i]))/2;t.style.setProperty('--rand',rand+'px');
-  ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+7);if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';
-    const y=(m[6]-hoog[n+6])/2-rand;m[6]-=y;o.style.gridTemplateRows=m.map(x=>x+'px').join(' ');o.style.setProperty('--schuif',y+'px')})}
+  const rij=nodig.map(x=>Math.max(x,r));
+  ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+7);if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';o.style.gridTemplateRows=m.map(x=>x+'px').join(' ')})}
 new ResizeObserver(pas).observe($('spel'));document.fonts?.ready.then(pas);
 $('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;teken()};
 /* ---------- Ontvangen ---------- */

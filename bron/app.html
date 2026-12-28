@@ -58,12 +58,12 @@ nav a:focus-visible{outline-color:var(--gon)}
 .kaart .kop{display:flex;align-items:center;gap:10px;flex:none;height:max(44px,9cqh)}
 .kaart .kop b{font:800 clamp(26px,9cqh,68px)/1 Grandstander,sans-serif}
 .kaart .kop span{font-size:clamp(13px,2.4cqh,18px);color:var(--soft);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.kaart ol{list-style:none;margin:0;padding:0;flex:1;display:grid;align-content:start;min-height:0;padding-top:var(--schuif,0)} /* pas() bepaalt de rijhoogtes */
-.kaart li button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4cqw;height:100%;padding-top:var(--rand,0);border-radius:10px}
+.kaart ol{list-style:none;margin:0;padding:0;flex:1;display:grid;align-content:start;min-height:0} /* pas() bepaalt de rijhoogtes */
+.kaart li button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4cqw;height:100%;border-radius:10px}
 .kaart li button:focus-visible{outline:3px solid var(--k)}
 .kaart li i{font:700 calc(var(--f)*.78)/1 Grandstander,sans-serif;width:1.75em;height:1.75em;padding-top:.21em;border-radius:50%;background:var(--k);color:var(--on);display:grid;place-items:center}
-/* de marge zet het midden van de eerste regel (de kleine letters) op het midden van het rondje, ook bij twee regels of Engels eronder */
-.kaart li span{font:700 calc(var(--f)*var(--s,1))/1 Grandstander,sans-serif;line-height:calc(var(--f)*1.08);margin-top:calc(var(--f)*(.143 + .055*var(--s,1)))}
+/* het nummer staat op het midden van de hele tekst, ook bij twee regels of met Engels eronder; top corrigeert dat kleine letters iets hoger zitten dan het midden van hun regel */
+.kaart li span{font:700 calc(var(--f)*var(--s,1))/1 Grandstander,sans-serif;line-height:calc(var(--f)*1.08);position:relative;top:calc(var(--f)*.055*var(--s,1))}
 .kaart li .breek{hyphens:auto;overflow-wrap:anywhere}
 .kaart li small{display:block;font:500 max(13px,calc(var(--f)*.46))/1.2 Figtree,sans-serif;color:var(--soft)}
 .kaart.wacht li span{color:var(--soft)}
@@ -107,7 +107,7 @@ nav a:focus-visible{outline-color:var(--gon)}
 <button id="origineel" aria-pressed="false">Engels</button>
 <button data-stuur id="stuur" hidden></button>
 <button id="vol" aria-label="Volledig scherm"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg><span>Volledig scherm</span></button>
-<button id="leeg" aria-label="Tafel leegmaken"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12M8.5 8.5v5M11.5 8.5v5"/></svg><span>Tafel leegmaken</span></button></div>
+<button id="leeg" aria-label="Tafel leegmaken"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 16.5 2.8 12.3a1.5 1.5 0 0 1 0-2.1l6.9-6.9a1.5 1.5 0 0 1 2.1 0l4.6 4.6a1.5 1.5 0 0 1 0 2.1l-6.5 6.5zM6.2 6.8l6.7 6.7M7 16.5h10.5"/></svg><span>Tafel leegmaken</span></button></div>
 </main>
 
 <!-- SCANNEN: de telefoon -->
@@ -315,7 +315,7 @@ nav{gap:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}nav a{padding:0 6p
 #tafel .kop{width:44px;height:auto;align-items:flex-start;gap:4px}#tafel .kop b{font-size:30px}#tafel .kop span{display:none}
 #tafel .kaart li button{gap:calc(var(--f)*.5)}
 .kaart li i{font-size:calc(var(--f)*.68);width:1.6em;height:1.6em}
-.kaart li span{line-height:calc(var(--f)*1.1);margin-top:calc(var(--f)*(.055*var(--s,1) - .006))}
+.kaart li span{line-height:calc(var(--f)*1.1)}
 .kaart li small{display:inline;margin-left:.2em;font-size:max(12px,calc(var(--f)*.62));line-height:1}
 #balk{gap:4px;flex-wrap:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%}#balk button,#balk .btn{font-size:14px;padding:4px 7px;flex:1 1 auto;white-space:nowrap}
 #balk #vol,#balk #leeg{flex:0 0 44px;padding:0}#balk #vol span,#balk #leeg span{display:none}
@@ -854,16 +854,15 @@ function pas(){
   const past=(f,gelijk,breek)=>{t.style.setProperty('--f',f+'px');sp.forEach(e=>{e.className='';e.style.setProperty('--s',1)});
     const s=sp.map(e=>e.scrollWidth>e.clientWidth+1?e.clientWidth/e.scrollWidth*.985:1),mis=x=>x<krimp||x<1&&x*f<12;if(!breek&&s.some(mis))return false;
     sp.forEach((e,i)=>mis(s[i])?e.className='breek':e.style.setProperty('--s',s[i].toFixed(3)));
-    hoog=rijen.map(r=>Math.max(...r.map(l=>{const [i,w]=[...l.firstChild.children].map(x=>x.getBoundingClientRect());return Math.max(i.bottom,w.bottom)-i.top})));
+    hoog=rijen.map(r=>Math.max(...r.map(l=>{const [i,w]=[...l.firstChild.children].map(x=>x.getBoundingClientRect());return Math.max(i.height,w.height)})));
     nodig=hoog.map(h=>h+f*(klein?h>1.7*f?.15:0:.08));return(gelijk?Math.max(...nodig)*per:som(nodig))<=ruimte};
   const zoek=(...hoe)=>{let lo=12,hi=klein?zoom?36:26:Math.max(13,Math.min(54,ruimte/per*.62));if(past(hi,...hoe))return true;if(!past(lo,...hoe))return false;while(hi-lo>.25){const m=(lo+hi)/2;past(m,...hoe)?lo=m:hi=m}return past(lo,...hoe)};
   const lukt=breek=>!los&&zoek(true,breek)||zoek(false,breek);
   t.classList.remove('krap');if(!lukt()){t.classList.add('krap');if(toonEn&&!naast&&!$('tafeltekst').textContent)$('tafeltekst').textContent='Tik op een kaart voor het Engels.';ruimte=meet();lukt()||lukt(true)}
   // de ruimte die over is gaat naar de laagste rijen, zodat de nummers zo gelijk mogelijk verdeeld zijn
   const over=som(nodig)>ruimte;let r=over?0:ruimte/nodig.length;if(!over)for(const _ of nodig){const v=nodig.filter(x=>x>r);r=(ruimte-som(v))/(nodig.length-v.length)}
-  const rij=nodig.map(x=>Math.max(x,r)),rand=Math.min(...rij.map((x,i)=>x-hoog[i]))/2;t.style.setProperty('--rand',rand+'px');
-  ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+per),z=n+per-1;if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';
-    const y=(rij[z]-hoog[z])/2-rand;m[per-1]-=y;o.style.gridTemplateRows=m.map(x=>x+'px').join(' ');o.style.setProperty('--schuif',y+'px')})}
+  const rij=nodig.map(x=>Math.max(x,r));
+  ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+per);if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';o.style.gridTemplateRows=m.map(x=>x+'px').join(' ')})}
 
 function vak(k,kop,acties){
   const s=stand(k),dub=k.nl&&new Set(k.nl.map(w=>norm(w.nl))).size<7;
@@ -959,7 +958,7 @@ function teSturen(){ // wat er nu op tafel ligt, of null
   if(view==='doodle'){const k=kaarten.get(dd.kaart);return stand(k)==='klaar'&&!ddLeest&&!dd.lezen&&ddGezien?{spel:'w',doe:ddOpen?'toon':'verberg',w:rijW(k)[(dd.nr||1)-1]}:null}
   const l=PLEK.filter(p=>kaarten.get(tafel[p]));if(!l.length||l.some(p=>stand(kaarten.get(tafel[p]))!=='klaar')||inlezen||tafel.lezen||tafel.wacht)return null;
   return{spel:'p',kaarten:Object.fromEntries(l.map(p=>{const k=kaarten.get(tafel[p]);return[p,{kleur:k.kleur,w:rijW(k)}]}))}}
-const tekenStuur=()=>{const aan=!!geluid.nu;for(const b of document.querySelectorAll('[data-stuur]')){const st=(aan?'1':'0')+view;if(b.dataset.st!==st){b.dataset.st=st;b.classList.toggle('speelt',aan);b.style.setProperty('--duur',geluid.duur+'s');b.setAttribute('aria-label',aan?'Stop het geluid':view==='doodle'?'Stuur het woord met geluid naar gasten':'Stuur de kaarten met geluid naar gasten');b.innerHTML=(aan?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>')+(b.id==='stuur'?`<span>${aan?'Stop':'Stuur'}</span>`:'')}}
+const tekenStuur=()=>{const aan=!!geluid.nu;for(const b of document.querySelectorAll('[data-stuur]')){const st=(aan?'1':'0')+view;if(b.dataset.st!==st){b.dataset.st=st;b.classList.toggle('speelt',aan);b.style.setProperty('--duur',geluid.duur+'s');b.setAttribute('aria-label',aan?'Stop het geluid':view==='doodle'?'Stuur het woord met geluid naar gasten':'Stuur de kaarten met geluid naar gasten');b.innerHTML=(aan?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 2.5 10.2l7.3 3.9L13.8 21.5zM21 3 9.8 14.1"/></svg>')+(b.id==='stuur'?`<span>${aan?'Stop':'Stuur'}</span>`:'')}}
   $('stuur').hidden=!aan&&!teSturen()};
 // Doodle Dash: het toestel waarop je tikt, stuurt meteen het woord (of 'verberg') mee. Gasten hoeven dus niets vooraf te hebben.
 let ddAlleen=false;try{ddAlleen=localStorage.getItem('ddAlleen')==='1'}catch{} // het woord alleen op de andere schermen
@@ -980,7 +979,7 @@ async function stuur(extra,stil){
     if(extra)toon('Speelt langer en trager. Stop zodra iedereen de kaarten heeft.');s.start();teken();const stop=s.stop.bind(s);s.stop=()=>{weg=true;stop()};
     await new Promise(r=>s.onended=r);geluid.nu=null;
     if(ctl||stil||let_&&bericht){teken();return}const t=weg?'Geluid gestopt.':extra?'Nog eens verstuurd.':'Verstuurd met geluid.';toon(t,false,[['Opnieuw, trager',()=>stuur(true)]]);setTimeout(()=>{if(bericht===t&&!geluid.nu)toon('')},15e3)
-  }catch(e){geluid.nu=null;toon('Geluid afspelen lukt nu niet. Tik op de geluidsknop.',true)}}
+  }catch(e){geluid.nu=null;toon('Geluid afspelen lukt nu niet. Tik op de verzendknop.',true)}}
 let autoNr=0;
 async function vanzelf(){if(!geluid.auto)return;const mijn=++autoNr; // wacht tot het lezen en vertalen klaar is, en stuur dan alleen wat gasten nog niet hebben
   for(let n=0;n<40;n++){await new Promise(r=>setTimeout(r,250));if(mijn!==autoNr)return;if(ctl){n=0;continue}const i=teSturen();if(!i)continue;
