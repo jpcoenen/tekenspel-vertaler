@@ -276,7 +276,7 @@ let ronde=null,open=false,tik=0;
 const LIGT=matchMedia('(orientation:landscape)');
 function teken(){const p=ronde?.spel==='p',d=ronde?.spel==='w';$('wacht').hidden=!!ronde;$('tafel').hidden=!p;$('dicht').hidden=!d||open;$('woord').hidden=!d||!open;$('wissel').hidden=!d||!ronde.w;
   document.documentElement.dataset.k=p?ronde.kaarten[ronde.plek.find(q=>ronde.kaarten[q])].kleur:'';
-  if(d){$('dicht').children[0].textContent=ronde.w?'Het woord is verborgen':'Wacht op het woord';$('dicht').children[1].textContent=ronde.w?'Is iedereen klaar met tekenen, dan mag de rader kijken.':'Rader, kijk niet op dit scherm.';
+  if(d){$('dicht').children[0].textContent=ronde.w?'Het woord is verborgen':'Wacht op het woord';$('dicht').children[1].textContent=ronde.w?'Iedereen klaar met tekenen? Dan mag de rader kijken.':'Rader, kijk niet op dit scherm.';
     $('wissel').textContent=open?'Verberg woord':'Toon nog eens';$('woord').firstChild.textContent=open?ronde.w:''}
   if(p)$('tafel').replaceChildren(...ronde.plek.map(q=>{const k=ronde.kaarten[q],s=document.createElement('section'),b=document.createElement('b');b.textContent=q;s.className='kaart';s.setAttribute('aria-label','Kaart '+q);s.append(b);
     if(!k){s.classList.add('leeg');s.append('Volgt');return s}s.dataset.k=k.kleur;const o=document.createElement('ol');o.append(...k.w.map((w,i)=>{const l=document.createElement('li'),n=document.createElement('i'),t=document.createElement('span');n.textContent=i+1;t.textContent=w;l.append(n,t);return l}));s.append(o);return s}));
@@ -315,7 +315,7 @@ let al=-1,al2=-1,tijd2=0;function binnen(b,merk){const m=leesBericht(b);if(!m)re
   navigator.vibrate?.(60);teken();return true}
 // het staartje van een geluid dat al binnen is, telt niet als nieuw
 const nieuw=m=>performance.now()-tijd>(m!=null&&m===al?20e3:2500);
-const bezig=m=>{if((m==null||m>11)&&nieuw(m))stand('Ontvangt')},mis=m=>{if((m==null||m>11)&&nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
+const bezig=m=>{if((m==null||m>11)&&nieuw(m))stand('Ontvangt')},mis=m=>{if((m==null||m>11)&&nieuw(m))stand('Niet goed ontvangen. Laat het nog eens sturen.')};
 let ctx=null,stroom=null,knoop=null,wek=null,aan=false;
 async function luister(){$('startmeld').textContent='';
   try{ctx??=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});if(ctx.state!=='running')ctx.resume();
@@ -329,7 +329,7 @@ async function luister(){$('startmeld').textContent='';
     knoop.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0).slice();rij.push(x);if(rij.length>120)rij.splice(0,80);let m=0;for(let i=0;i<x.length;i+=8)m+=x[i]*x[i];$('hoor').firstChild.style.width=Math.min(100,Math.max(0,(10*Math.log10(m/(x.length/8)+1e-9)+70)*1.7))+'%';if(!loopt){loopt=true;setTimeout(reken)}};
     bron.connect(knoop);knoop.connect(ctx.destination);stroom.getAudioTracks()[0].onended=weg;
     aan=true;$('start').hidden=true;$('spel').hidden=$('voet').hidden=false;stand('Luistert mee');teken();wakker()
-  }catch(e){sluit();$('startmeld').textContent=e?.name==='NotFoundError'?'Dit toestel heeft geen microfoon.':e?.name==='NotAllowedError'?'Zonder microfoon hoort je toestel de kaarten niet. Sta de microfoon toe bij de instellingen van deze site en tik nog eens.':'De microfoon werkt hier niet. Open deze pagina in Chrome of Safari.'}}
+  }catch(e){sluit();$('startmeld').textContent=e?.name==='NotFoundError'?'Dit toestel heeft geen microfoon.':e?.name==='NotAllowedError'?'Je toestel heeft de microfoon nodig om de kaarten te ontvangen. Sta die toe bij de instellingen van deze site en tik nog eens.':'De microfoon werkt hier niet. Open deze pagina in Chrome of Safari.'}}
 function sluit(){stroom?.getTracks().forEach(t=>{t.onended=null;t.stop()});stroom=null;knoop?.disconnect();knoop=null;aan=false}
 // de telefoon was vergrendeld of een andere app nam de microfoon over
 function weg(){sluit();$('spel').hidden=$('voet').hidden=true;$('start').hidden=false;$('startmeld').textContent='Het luisteren is gestopt. Tik op Luister mee om verder te gaan.'}
