@@ -27,10 +27,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #tafel{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
 .kaart{background:var(--paper);color:var(--ink);border-radius:14px;flex:1 0 auto;display:flex;padding:3px 10px 4px 0}
 .kaart>b{font:800 30px/1 Grandstander,sans-serif;width:44px;padding-top:10px;text-align:center;flex:none}
-.kaart ol{list-style:none;margin:0;padding:0;flex:1;display:grid;align-content:space-evenly}
-.kaart li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(var(--f)*.5);font:700 var(--f)/1.12 Grandstander,sans-serif}
-.kaart i{font-style:normal;font-size:.68em;line-height:1;width:1.6em;height:1.6em;padding-top:.12em;border-radius:50%;background:var(--k);color:var(--on);display:grid;place-items:center}
+.kaart ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:grid;align-content:start;padding-top:var(--schuif,0)} /* pas() bepaalt de rijhoogtes */
+.kaart li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:calc(var(--f)*.5);padding-top:var(--rand,0);font:700 var(--f)/1.12 Grandstander,sans-serif}
+.kaart span{font-size:calc(var(--f)*var(--s,1));line-height:calc(var(--f)*1.12);margin-top:calc(var(--f)*(.055*var(--s,1) - .016))} /* midden van de eerste regel op het midden van het rondje */
+.kaart .breek{hyphens:auto;overflow-wrap:anywhere}
+.kaart i{font-style:normal;font-size:.68em;line-height:1;width:1.6em;height:1.6em;padding-top:.21em;border-radius:50%;background:var(--k);color:var(--on);display:grid;place-items:center}
 .kaart.leeg{background:none;color:inherit;border:2px dashed currentColor;align-items:center;gap:8px;font-weight:700}
+@media(orientation:portrait){.kaart.leeg{flex:0 0 52px}}
 @media(orientation:landscape){#tafel{flex-direction:row;gap:clamp(6px,1.4vw,20px)}.kaart{flex:1 1 0}.kaart>b{width:36px}}
 @media(orientation:landscape) and (min-height:501px){.kaart{flex-direction:column;border-radius:20px;padding:12px 16px}.kaart>b{width:auto;text-align:left;font-size:44px;padding:4px 0 8px}}
 footer{flex:none;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;min-height:24px;padding:0 4px}
@@ -283,11 +286,24 @@ function teken(){const p=ronde?.spel==='p',d=ronde?.spel==='d';$('wacht').hidden
 const zoek=(lo,hi,past)=>{if(past(hi))return;for(let i=0;i<12;i++){const m=(lo+hi)/2;past(m)?lo=m:hi=m}past(lo)};
 function pas(){
   if(ronde?.spel==='d'&&open){const v=$('woord'),b=v.firstChild,w=v.clientWidth-32,h=v.clientHeight-32;if(w>0)zoek(16,260,f=>{b.style.fontSize=f+'px';return b.scrollWidth<=w&&b.offsetWidth<=w&&b.offsetHeight<=h})}
-  if(ronde?.spel!=='p')return;const t=$('tafel'),ks=[...t.querySelectorAll('.kaart:not(.leeg)')];if(!t.clientHeight)return;
-  const breed=k=>[...k.querySelectorAll('span')].every(s=>s.scrollWidth<=s.clientWidth+1),zet=(k,f)=>k.style.setProperty('--f',f+'px');
-  const hoog=k=>[...k.querySelectorAll('li')].reduce((n,l)=>n+l.offsetHeight+2,0);
-  if(LIGT.matches)for(const k of ks)zoek(12,56,f=>{zet(k,f);return breed(k)&&hoog(k)<=k.querySelector('ol').clientHeight});
-  else zoek(12,48,f=>{ks.forEach(k=>zet(k,f));return ks.every(breed)&&t.scrollHeight<=t.clientHeight+1})}
+  if(ronde?.spel!=='p')return;const t=$('tafel'),ks=[...t.querySelectorAll('.kaart:not(.leeg)')];if(!ks.length||!t.clientHeight)return;
+  // Eén lettergrootte voor de hele tafel. Liggend zijn alle rijen even hoog, zodat elk nummer op alle kaarten op dezelfde hoogte staat.
+  // Staand (los) krijgt alleen een woord met meer regels een hogere rij.
+  const los=!LIGT.matches,ol=ks.map(k=>k.querySelector('ol')),sp=[...t.querySelectorAll('li span')],li=ol.map(o=>[...o.children]),som=a=>a.reduce((x,y)=>x+y,0);
+  const rijen=los?li.flat().map(l=>[l]):li[0].map((_,n)=>li.map(r=>r[n]));let hoog,nodig; // per rij: de inhoud, en de inhoud met genoeg wit tot het volgende nummer
+  ks.forEach(k=>k.style.minHeight='');const ruimte=los?t.clientHeight-(t.children.length-ks.length)*52-(t.children.length-1)*6-ks.length*7-1:Math.min(...ol.map(o=>o.clientHeight));
+  const past=(f,gelijk,breek)=>{t.style.setProperty('--f',f+'px');sp.forEach(e=>{e.className='';e.style.setProperty('--s',1)});
+    const s=sp.map(e=>e.scrollWidth>e.clientWidth+1?e.clientWidth/e.scrollWidth*.985:1),mis=x=>x<(los?.85:.5)||x<1&&x*f<12;if(!breek&&s.some(mis))return false;
+    sp.forEach((e,i)=>mis(s[i])?e.className='breek':e.style.setProperty('--s',s[i].toFixed(3)));
+    hoog=rijen.map(r=>Math.max(...r.map(l=>{const [i,w]=[...l.children].map(x=>x.getBoundingClientRect());return Math.max(i.bottom,w.bottom)-i.top})));
+    nodig=hoog.map(h=>h+f*(h>1.7*f?.15:0));return(gelijk?Math.max(...nodig)*7:som(nodig))<=ruimte};
+  const pasf=(...hoe)=>{const hi=los?48:Math.max(13,Math.min(56,ruimte/7*.72));zoek(12,hi,f=>past(f,...hoe));return past(parseFloat(t.style.getPropertyValue('--f')),...hoe)};
+  !los&&pasf(true)||pasf()||!los&&pasf(true,true)||pasf(false,true);
+  // de ruimte die over is gaat naar de laagste rijen, zodat de nummers zo gelijk mogelijk verdeeld zijn
+  const over=som(nodig)>ruimte;let r=over?0:ruimte/nodig.length;if(!over)for(const _ of nodig){const v=nodig.filter(x=>x>r);r=(ruimte-som(v))/(nodig.length-v.length)}
+  const rij=nodig.map(x=>Math.max(x,r)),rand=Math.min(...rij.map((x,i)=>x-hoog[i]))/2;t.style.setProperty('--rand',rand+'px');
+  ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+7);if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';
+    const y=(m[6]-hoog[n+6])/2-rand;m[6]-=y;o.style.gridTemplateRows=m.map(x=>x+'px').join(' ');o.style.setProperty('--schuif',y+'px')})}
 new ResizeObserver(pas).observe($('spel'));document.fonts?.ready.then(pas);
 $('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;gezien=true;teken()};
 /* ---------- Ontvangen ---------- */
