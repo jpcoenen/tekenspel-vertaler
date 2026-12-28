@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Meekijken met Pictomania</title>
+<meta name="description" content="Kijk mee met de Nederlandse kaarten voor Pictomania en Doodle Dash. Je telefoon hoort het signaal van de speelleider.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6e75">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--k:#0b6e75;--on:#fff;--ground:light-dark(var(--k),color-mix(in oklab,var(--k) 42%,#0c0c0e));--gon:light-dark(var(--on),#fff);--paper:light-dark(#fff,#1e1e22);--ink:light-dark(#17171a,#f3f3f1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-k=groen]{--k:#16834a;--on:#fff}[data-k=geel]{--k:#ffcf24;--on:#17171a}[data-k=oranje]{--k:#f58220;--on:#17171a}[data-k=rood]{--k:#cf2e2e;--on:#fff}
+[data-k=blauw]{--k:#1b67c9;--on:#fff}[data-k=paars]{--k:#7438b0;--on:#fff}[data-k=roze]{--k:#d63c83;--on:#fff}[data-k=zwart]{--k:#3a3a40;--on:#fff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--gon);font:16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+h1{font:800 clamp(28px,6vmin,52px)/1.1 Grandstander,sans-serif;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}
+button{font:700 17px/1.2 Figtree,sans-serif;color:inherit;min-height:52px;border:0;border-radius:14px;padding:10px 16px;background:color-mix(in oklab,var(--gon) 16%,transparent);cursor:pointer}
+button:focus-visible{outline:3px solid var(--gon);outline-offset:2px}
+.groot{background:var(--gon);color:var(--ground);font:800 clamp(24px,4.4vmin,38px)/1 Grandstander,sans-serif;min-height:clamp(72px,14vh,110px);padding-top:16px;border-radius:20px;width:100%}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#start{overflow:auto}#start>div{margin:auto;max-width:560px;width:100%;display:grid;gap:16px;padding:8px}
+#startmeld:not(:empty){background:var(--gon);color:var(--ground);border-radius:12px;padding:10px 14px;font-weight:500}
+.midden{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+#woord{background:var(--paper);color:var(--ink);border-radius:22px;padding:16px;overflow:hidden}
+#woord b{font:800 64px/1.08 Grandstander,sans-serif;max-width:100%;text-wrap:balance}
+#tafel{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.kaart{background:var(--paper);color:var(--ink);border-radius:14px;flex:1 0 auto;display:flex;padding:3px 10px 4px 0}
+.kaart>b{font:800 30px/1 Grandstander,sans-serif;width:44px;padding-top:10px;text-align:center;flex:none}
+.kaart ol{list-style:none;margin:0;padding:0;flex:1;display:grid;align-content:space-evenly}
+.kaart li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(var(--f)*.5);font:700 var(--f)/1.12 Grandstander,sans-serif}
+.kaart i{font-style:normal;font-size:.68em;line-height:1;width:1.6em;height:1.6em;padding-top:.12em;border-radius:50%;background:var(--k);color:var(--on);display:grid;place-items:center}
+.kaart.leeg{background:none;color:inherit;border:2px dashed currentColor;align-items:center;gap:8px;font-weight:700}
+@media(orientation:landscape){#tafel{flex-direction:row;gap:clamp(6px,1.4vw,20px)}.kaart{flex:1 1 0}.kaart>b{width:36px}}
+@media(orientation:landscape) and (min-height:501px){.kaart{flex-direction:column;border-radius:20px;padding:12px 16px}.kaart>b{width:auto;text-align:left;font-size:44px;padding:4px 0 8px}}
+footer{flex:none;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;min-height:24px;padding:0 4px}
+footer p{flex:1}#hoor{width:64px;height:8px;border-radius:4px;background:color-mix(in oklab,var(--gon) 25%,transparent);overflow:hidden}#hoor i{display:block;height:100%;width:0;background:var(--gon)}
+</style>
+</head>
+<body>
+<main id="start"><div>
+<h1>Kijk mee op je eigen scherm</h1>
+<p>De speelleider stuurt de kaarten met een kort geluid. Je toestel hoort dat en toont de Nederlandse woorden.</p>
+<button class="groot" id="mee">Luister mee</button>
+<p id="startmeld" role="status"></p>
+<p>Je browser vraagt om de microfoon. Het geluid blijft op je toestel en wordt niet bewaard.</p>
+</div></main>
+<main id="spel" hidden><div class="midden" id="wacht"><h1>Wacht op de kaarten</h1><p>Leg je toestel op tafel, met het scherm naar boven.</p></div>
+<div id="tafel" hidden></div>
+<div id="dicht" class="midden" hidden><h1></h1><p></p></div><div id="woord" class="midden" hidden><b lang="nl"></b></div>
+<button class="groot" id="wissel" hidden></button></main>
+<footer id="voet" hidden><p id="stand" role="status">Luistert mee</p><div id="hoor" aria-hidden="true"><i></i></div></footer>
+<!--__OEFENWOORDEN__-->
+<script>
+{
+/*__GELUID__*/
+const $=i=>document.getElementById(i),{OFDM,TOON,leesBericht}=GELUID;GELUID.oefen($('oefen').textContent);
+/* ---------- Tonen ---------- */
+let ronde=null,open=false,gezien=false,tik=0;
+const LIGT=matchMedia('(orientation:landscape)');
+function teken(){const p=ronde?.spel==='p',d=ronde?.spel==='d';$('wacht').hidden=!!ronde;$('tafel').hidden=!p;$('dicht').hidden=!d||open;$('woord').hidden=!d||!open;$('wissel').hidden=!d;
+  document.documentElement.dataset.k=p?ronde.kaarten[ronde.plek.find(q=>ronde.kaarten[q])].kleur:'';
+  if(d){$('dicht').children[0].textContent=gezien?'Het woord is verborgen':'De kaart is klaar';$('dicht').children[1].textContent=gezien?'Is iedereen klaar met tekenen, dan mag de rader kijken.':'Rader, ogen dicht. Tik daarna op Toon woord.';
+    $('wissel').textContent=open?'Verberg woord':gezien?'Toon nog eens':'Toon woord';$('woord').firstChild.textContent=open?ronde.w[ronde.nr-1]:''}
+  if(p)$('tafel').replaceChildren(...ronde.plek.map(q=>{const k=ronde.kaarten[q],s=document.createElement('section'),b=document.createElement('b');b.textContent=q;s.className='kaart';s.setAttribute('aria-label','Kaart '+q);s.append(b);
+    if(!k){s.classList.add('leeg');s.append('Volgt');return s}s.dataset.k=k.kleur;const o=document.createElement('ol');o.append(...k.w.map((w,i)=>{const l=document.createElement('li'),n=document.createElement('i'),t=document.createElement('span');n.textContent=i+1;t.textContent=w;l.append(n,t);return l}));s.append(o);return s}));
+  pas()}
+const zoek=(lo,hi,past)=>{if(past(hi))return;for(let i=0;i<12;i++){const m=(lo+hi)/2;past(m)?lo=m:hi=m}past(lo)};
+function pas(){
+  if(ronde?.spel==='d'&&open){const v=$('woord'),b=v.firstChild,w=v.clientWidth-32,h=v.clientHeight-32;if(w>0)zoek(16,260,f=>{b.style.fontSize=f+'px';return b.scrollWidth<=w&&b.offsetWidth<=w&&b.offsetHeight<=h})}
+  if(ronde?.spel!=='p')return;const t=$('tafel'),ks=[...t.querySelectorAll('.kaart:not(.leeg)')];if(!t.clientHeight)return;
+  const breed=k=>[...k.querySelectorAll('span')].every(s=>s.scrollWidth<=s.clientWidth+1),zet=(k,f)=>k.style.setProperty('--f',f+'px');
+  const hoog=k=>[...k.querySelectorAll('li')].reduce((n,l)=>n+l.offsetHeight+2,0);
+  if(LIGT.matches)for(const k of ks)zoek(12,56,f=>{zet(k,f);return breed(k)&&hoog(k)<=k.querySelector('ol').clientHeight});
+  else zoek(12,48,f=>{ks.forEach(k=>zet(k,f));return ks.every(breed)&&t.scrollHeight<=t.clientHeight+1})}
+new ResizeObserver(pas).observe($('spel'));document.fonts?.ready.then(pas);
+$('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;gezien=true;teken()};
+/* ---------- Ontvangen ---------- */
+let laatst='',tijd=0;const stand=t=>{if($('stand').textContent!==t)$('stand').textContent=t};
+let al=-1;function binnen(b,merk){const m=leesBericht(b);if(!m)return false;tijd=performance.now();if(merk!=null)al=merk;stand('Luistert mee');const s=JSON.stringify(m);if(s===laatst)return true;laatst=s;
+  if(m.spel==='p'&&ronde?.spel==='p'&&ronde.tag===m.tag&&ronde.plek.join()===m.plek.join())ronde.kaarten={...ronde.kaarten,...m.kaarten};else{ronde=m;open=gezien=false}
+  navigator.vibrate?.(60);teken();return true}
+// het staartje van een geluid dat al binnen is, telt niet als nieuw
+const nieuw=m=>performance.now()-tijd>(m!=null&&m===al?20e3:2500);
+const bezig=m=>{if(nieuw(m))stand('Ontvangt kaarten')},mis=m=>{if(nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
+let ctx=null,stroom=null,knoop=null,wek=null,aan=false;
+async function luister(){$('startmeld').textContent='';
+  try{ctx??=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});if(ctx.state!=='running')ctx.resume();
+    if(!navigator.mediaDevices?.getUserMedia)throw{name:'geen'};try{sessionStorage.setItem('mic',Date.now())}catch{}
+    stroom=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});try{sessionStorage.removeItem('mic')}catch{}
+    if(ctx.state!=='running')await ctx.resume();const bron=ctx.createMediaStreamSource(stroom),rx=[],om=OFDM.omzetter(ctx.sampleRate);
+    for(const b of ['laag','hoog'])rx.push(OFDM.Ontvanger(0,b,(d,i)=>d?binnen(d,i.m):mis(i.m),(n,m)=>bezig(m)),TOON.Ontvanger(OFDM.FS,b,d=>d?binnen(d):mis(),s=>{if(s>1)bezig()}));
+    knoop=ctx.createScriptProcessor(8192,1,1);const rij=[];let loopt=false;
+    // opname en rekenwerk los van elkaar, zodat er geen geluid wegvalt terwijl er gerekend wordt
+    const reken=()=>{const y=rij.shift();if(!y){loopt=false;return}const x=om(y);for(let o=0;o<x.length;o+=4096)for(const r of rx)try{r.voer(x.subarray(o,o+4096))}catch(e){console.error(e)}setTimeout(reken)};
+    knoop.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0).slice();rij.push(x);if(rij.length>60)rij.splice(0,40);let m=0;for(let i=0;i<x.length;i+=8)m+=x[i]*x[i];$('hoor').firstChild.style.width=Math.min(100,Math.max(0,(10*Math.log10(m/(x.length/8)+1e-9)+70)*1.7))+'%';if(!loopt){loopt=true;setTimeout(reken)}};
+    bron.connect(knoop);knoop.connect(ctx.destination);stroom.getAudioTracks()[0].onended=weg;
+    aan=true;$('start').hidden=true;$('spel').hidden=$('voet').hidden=false;stand('Luistert mee');teken();wakker()
+  }catch(e){sluit();$('startmeld').textContent=e?.name==='NotFoundError'?'Dit toestel heeft geen microfoon.':e?.name==='NotAllowedError'?'Zonder microfoon hoort je toestel de kaarten niet. Sta de microfoon toe bij de instellingen van deze site en tik nog eens.':'De microfoon werkt hier niet. Open deze pagina in Chrome of Safari.'}}
+function sluit(){stroom?.getTracks().forEach(t=>{t.onended=null;t.stop()});stroom=null;knoop?.disconnect();knoop=null;aan=false}
+// de telefoon was vergrendeld of een andere app nam de microfoon over
+function weg(){sluit();$('spel').hidden=$('voet').hidden=true;$('start').hidden=false;$('startmeld').textContent='Het luisteren is gestopt. Tik op Luister mee om verder te gaan.'}
+async function wakker(){try{if(aan&&!document.hidden)wek=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!aan)return;wakker();if(stroom?.getAudioTracks()[0]?.readyState!=='live')return weg();if(ctx.state!=='running')ctx.resume().catch(weg)});
+$('mee').onclick=luister;
+try{const t=+sessionStorage.getItem('mic');sessionStorage.removeItem('mic');if(t&&Date.now()-t<120e3)$('startmeld').textContent='Tik nog eens op Luister mee.'}catch{}
+}
+</script>
+</body>
+</html>
