@@ -644,16 +644,19 @@ Een kaart die in het Nederlands net zo goed speelt als het origineel. Een letter
 WERKWIJZE PER KAART
 1. Bepaal wat de 7 woorden verbindt. Meestal een onderwerp, soms een gedeeld woorddeel, een klank, een uitdrukking of een dubbele betekenis.
 2. Bepaal per woord wat je zou tekenen om het van de andere zes te onderscheiden.
-3. Schat hoe dicht de Engelse woorden bij elkaar liggen. Die afstand moet in het Nederlands gelijk blijven. De kleur helpt: groen is makkelijk, met duidelijk verschillende dingen; geel is iets lastiger; de overige kleuren zijn moeilijker, met subtiele verschillen of abstracte begrippen. De woorden zelf geven de doorslag.
+3. Schat hoe dicht de Engelse woorden bij elkaar liggen. Die afstand moet in het Nederlands gelijk blijven, maar wordt nooit nul: ook op de moeilijkste kaart is er tussen elk paar woorden een verschil dat je kunt tekenen. De kleur helpt: groen is makkelijk, met duidelijk verschillende dingen; geel is iets lastiger; de overige kleuren zijn moeilijker, met subtiele verschillen of abstracte begrippen. De woorden zelf geven de doorslag.
 4. Neem de gewone Nederlandse vertaling als die aan alle eisen hieronder voldoet. Vervang het woord anders door iets dat dezelfde rol op de kaart speelt.
-5. Lees de 7 woorden samen als speler: is van elk woord een tekening te bedenken die naar dat nummer wijst en niet naar een ander? Zo niet, pas aan.
+5. Lees de 7 woorden samen als speler en controleer twee dingen.
+   - Te dicht bij elkaar: neem de paren die het meest op elkaar lijken en bedenk per paar één getekend detail dat ze scheidt. Vind je dat niet, vervang dan een van de twee.
+   - Te makkelijk: springt een woord eruit omdat het als enige een ander soort ding is, terwijl het Engelse woord juist op een ander woord op de kaart leek? Zoek dan een woord dat weer verwarring geeft.
 
 WANNEER VERVANG JE EEN WOORD
-- Twee Engelse woorden worden in het Nederlands hetzelfde woord of vrijwel synoniem. "Turtle" en "tortoise" zijn allebei een schildpad: houd er één en kies voor de ander een nieuw dier dat even goed op de kaart past. Los het niet op met een kunstmatige omschrijving zoals "landschildpad", tenzij mensen dat woord echt gebruiken.
+- Twee Engelse woorden worden in het Nederlands hetzelfde woord of vrijwel synoniem. "Turtle" en "tortoise" zijn allebei een schildpad: houd er één en kies voor de ander een nieuw dier dat even goed op de kaart past. Dit geldt ook als de Engelse woorden zelf al synoniemen zijn, zoals "couch" en "sofa": neem dat niet over met twee Nederlandse synoniemen, maar kies er iets naast dat er nauw aan verwant is en toch een eigen tekening heeft. Los het niet op met een kunstmatige omschrijving zoals "landschildpad", tenzij mensen dat woord echt gebruiken.
 - Een Nederlands woord dekt een ander woord op de kaart volledig, terwijl dat in het Engels niet zo was.
 - Het gaat om iets typisch Brits of Amerikaans dat Nederlanders niet uit hun eigen leven kennen. Kies het Nederlandse equivalent met dezelfde rol: denk aan feestdagen, eten, sport, school, instanties, winkels, tv, sprookjes en volksfiguren. Kennen Nederlanders het gewoon (Halloween, cowboy, hamburger), laat het dan staan.
 - Het Nederlandse woord is onbekend, stijf of vakjargon, terwijl het Engelse woord alledaags is.
 - De kaart leunt op Engelse taal (bijvoorbeeld allemaal samenstellingen met hetzelfde woorddeel, of uitdrukkingen). Vertaal dan niet los, maar bouw een kaart rond een Nederlands woorddeel of Nederlandse uitdrukkingen met hetzelfde effect. Alle 7 mogen dan veranderen.
+- Eén woord speelt met de andere, doordat het dezelfde stam heeft, figuurlijk bedoeld is of een tegenpool is. Vertaal dan niet alleen de betekenis, maar zoek een Nederlands woord dat dezelfde band met de andere woorden heeft. Een gewone vertaling die klopt maar die band mist, is hier niet goed genoeg.
 Het onderwerp mag je oprekken of verschuiven als dat een betere kaart oplevert. Vervang niet zonder reden: is de gewone vertaling goed, gebruik die.
 
 EISEN AAN DE NEDERLANDSE WOORDEN
@@ -1097,7 +1100,7 @@ let view='';
 let spel; // undefined = Pictomania, 'dd' = Doodle Dash
 const tekenKeus=()=>{for(const e of document.querySelectorAll('.spelkeus'))e.innerHTML=[['','Pictomania'],['dd','Doodle Dash']].map(([v,t])=>`<button data-spel="${v}" aria-pressed="${(spel||'')===v}">${t}</button>`).join('')};
 function teken(){if(view==='spelen')tekenTafel();else document.documentElement.dataset.k=spel?'doodle':kleurTafel();if(view==='doodle')tekenDoodle();if(view==='stapel')tekenStapel();if(view==='kaarten')tekenLijst()}
-let wacht=0;const straks=()=>{if(!wacht)wacht=requestAnimationFrame(()=>{wacht=0;teken()})};
+let wacht=0;const straks=()=>{if(wacht)return;const nu=()=>{if(!wacht)return;clearTimeout(wacht);wacht=0;teken()};wacht=setTimeout(nu,120);requestAnimationFrame(nu)}; // ook tekenen als de browser even geen beeld ververst
 function ga(){
   let h=location.hash.slice(1);const was=view;if(!h)try{h=localStorage.getItem('spel')==='dd'?'doodle':'spelen'}catch{}
   view=['doodle','stapel','kaarten'].includes(h)?h:'spelen';if(view!=='stapel')meld('');
