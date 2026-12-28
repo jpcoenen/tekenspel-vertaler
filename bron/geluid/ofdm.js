@@ -41,7 +41,7 @@ function zender(bytes,band,lab){const p=plan(band),kl=Math.ceil((bytes.length+4)
     for(let r=0;r<6;r++){const x=new Float64Array(N),y=new Float64Array(N);for(let i=0;i<N;i++)x[i]=Math.max(-doel*.9,Math.min(doel*.9,re[i]*(r?1:sc)));fft(x,y,false);re.fill(0);im.fill(0);for(let k=p.a;k<p.b;k++){re[k]=x[k]*2/N;im[k]=y[k]*2/N}fft(re,im,true)}
     let m=0;for(const v of re)m=Math.max(m,Math.abs(v));const g=Math.min(top/doel,top/m);
     for(let i=-W;i<SY;i++){const w=i<0?.5-.5*Math.cos(Math.PI*(i+W)/W):i>=SY-W?.5+.5*Math.cos(Math.PI*(i-SY+W)/W):1;if(o+i>=0&&o+i<u.length)u[o+i]+=re[(i-CP+2*N)%N]*g*w}};
-  return{blok:(1+p.d)*SY,golf(van,aantal){const u=new Float32Array(CP*8+aantal*(1+p.d)*SY+SY+960);let o=CP*8;
+  return{blok:(1+p.d)*SY,golf(van,aantal,kort){let o=CP*(kort?4:8);const u=new Float32Array(o+aantal*(1+p.d)*SY+SY+960);
     // aanloop: sommige toestellen dempen het eerste stukje geluid
     const r=rnd(1);{const xr=p.zr.map(()=>r()<.5?-1:1),t=new Float32Array(2*SY);sym(xr,p.zi.map(()=>0),t,0);for(let i=0;i<o-200;i++)u[i]=t[i%N+CP]*Math.min(1,i/2000)*.7*Math.min(1,(o-200-i)/200)}
     for(let f=van;f<van+aantal;f++){sym(p.zr,p.zi,u,o);o+=SY;const n=f%NF,m=p.M[(kl-1)*NL+lab],fr=p.F[n],xr=new Float64Array(p.C*p.d),xi=new Float64Array(p.C*p.d);
@@ -104,8 +104,9 @@ function Ontvanger(_,band,bij,stand=()=>{}){const p=plan(band),FR=(1+p.d)*SY,R=1
         // gemiddelde en spreiding op de loodstoontjes geven de juiste schaal van de zachte bits
         const mu=c/p.P,va=Math.max(e/p.P-mu*mu,mu*mu*.02),sc=mu/Math.sqrt(va)*Math.sqrt(p.P)-(br0&&nr===0?0:br0?1.2:2);nr++;if(sc>gv&&mu>0&&(br0&&nr===1||sc>.8)){gv=sc;g={b,a:mu/va*2*Math.SQRT1_2}}}
       if(!g)continue;const of=f*p.E,pe=p.perm[f],sr2=p.scr[f];for(let i=0;i<p.E;i++){const z=pe[i],v=(z&1?g.b.Li:g.b.Lr)[p.dat[z>>1]]*g.a*sr2[i];L[buf[(of+i)%(3*K)]]+=Math.max(-14,Math.min(14,v))}}
-    stand(s.n,s.m);s.L=L.slice();const mee=sporen.filter(o=>o!==s&&o.m===s.m&&o.L&&!o.klaar&&o.goed>=1).map(o=>o.L);if(rest&&rest.m===s.m&&tot-rest.t<60*FS)mee.push(rest.L);const oud=mee.length>0;for(const q of mee)for(let i=0;i<L.length;i++)L[i]+=q[i];
-    if(!oud&&s.n*p.E<K*1.02)return;const u=ontcijfer(L,K);
+    stand(s.n,s.m);s.L=L.slice();const mee=sporen.filter(o=>o!==s&&o.m===s.m&&o.L&&!o.klaar&&o.goed>=1).map(o=>o.L);if(rest&&rest.m===s.m&&tot-rest.t<60*FS)mee.push(rest.L);const oud=mee.length>0;
+    let u=s.n*p.E<K*1.02?null:ontcijfer(L,K); // eerst op eigen kracht, dan pas met wat er eerder is gehoord
+    if(!u&&oud){for(const q of mee)for(let i=0;i<L.length;i++)L[i]+=q[i];u=ontcijfer(L,K)}
     if(u&&bij(u,{m:s.m,blokken:s.n,duur:(s.n+1/(1+p.d))*FR/FS,hulp:oud})!==false){s.klaar=true;s.Z=[];s.D=[];s.lo=[];rest=null;for(const o of [...sporen])if(o!==s&&o.m===s.m)sporen.splice(sporen.indexOf(o),1)}}
   function weg(s){if(s.m>=0&&!s.klaar&&s.L&&s.n>1){const L=s.L;if(rest&&rest.m===s.m&&tot-rest.t<60*FS)for(let i=0;i<L.length;i++)L[i]+=rest.L[i];rest={m:s.m,L,t:tot};if(!sporen.some(o=>o!==s&&o.m===s.m))bij(null,{m:s.m,blokken:s.n})}}
   function stap(){zoek();for(const s of [...sporen]){if(s.klaar){if(tot-s.piek>2*FR)sporen.splice(sporen.indexOf(s),1);continue}

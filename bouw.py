@@ -8,7 +8,7 @@ lees = lambda p: p.read_text(encoding='utf-8').strip() + '\n'
 geluid = ('const GELUID=(()=>{\n' + lees(G / 'pak.js') + lees(G / 'bericht.js')
           + 'const TOON=(()=>{\n' + lees(G / 'tonen.js') + 'return{golf,Ontvanger}})();\n'
           + 'const OFDM=(()=>{\n' + lees(G / 'ofdm.js') + 'return{zender,Ontvanger,omzetter,FS}})();\n'
-          + 'return{maakBerichten,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();\n')
+          + 'return{maakBerichten,maakSein,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();\n')
 woorden = ('<!-- Woorden uit het Nederlandse woordenboek van OpenTaal (BSD-3-Clause / CC BY 3.0), https://opentaal.org -->\n'
            '<script type="text/plain" id="oefen">' + lees(H / 'bron/oefenwoorden.txt').strip() + '</script>')
 

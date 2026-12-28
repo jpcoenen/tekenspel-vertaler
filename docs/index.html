@@ -79,13 +79,16 @@ const rondeTekst=k=>k.map(([kl,w])=>Math.max(0,KL.indexOf(kl))+w.join('|')).join
 const tekstRonde=t=>{const d=t.split('|');if(d.length%7)return null;const u=[];for(let i=0;i<d.length;i+=7){const w=d.slice(i,i+7);u.push([KL[+w[0][0]]||'zwart',[w[0].slice(1),...w.slice(1)]])}return u};
 // Berichten: p = Pictomania (tafel met A, B, C), d = Doodle Dash (kaart plus gekozen nummer).
 // Een te lange ronde gaat in delen; het volgnummer zegt welke delen bij elkaar horen.
+// s = seintje bij een Doodle Dash-kaart die gasten al hebben: welk woord, en open of dicht. De teller (0-9) maakt elk seintje uniek.
 const GKL=['groen','geel','oranje','rood','blauw','paars','roze','zwart'];
 const kaal=w=>[...String(w??'').replace(/[‘’´`]/g,"'").replace(/[“”„]/g,'"').replace(/[–—]/g,'-').replace(/[|~^\s]+/g,' ').trim()].map(c=>NR.has(c.toLowerCase())?c:(b=>NR.has(b.toLowerCase())?b:'')(c.normalize('NFD')[0])).join('').slice(0,70)||'?';
-function maakBerichten(i,tag){tag%=10;if(i.spel==='d')return[pak(`d${tag}${i.nr}|${i.w.map(kaal).join('|')}`)];
+function maakBerichten(i,tag){tag%=10;if(i.spel==='d')return[pak(`d${tag}${i.nr}${i.open?1:0}${i.teller%10}|${i.w.map(kaal).join('|')}`)];
   const l=['A','B','C'].filter(p=>i.kaarten[p]),deel=ps=>pak(`p${tag}${l.join('').toLowerCase()}|`+ps.map(p=>p.toLowerCase()+Math.max(0,GKL.indexOf(i.kaarten[p].kleur))+i.kaarten[p].w.map(kaal).join('|')).join('|'));
   const een=deel(l);return een.length<=230?[een]:l.map(p=>deel([p]))}
-function leesBericht(b){const t=pakuit(b);if(!t)return null;const f=t.split('|'),h=f.shift();
-  if(/^d\d[1-7]$/.test(h)&&f.length===7)return{spel:'d',tag:+h[1],nr:+h[2],w:f};
+const maakSein=(i,tag)=>pak(`s${tag%10}${i.nr}${i.open?1:0}${i.teller%10}`);
+function leesBericht(b){const t=pakuit(b);if(!t)return null;if(/^s\d[1-7][01]\d$/.test(t))return{spel:'s',tag:+t[1],nr:+t[2],open:t[3]==='1',teller:+t[4]};
+  const f=t.split('|'),h=f.shift();
+  if(/^d\d[1-7][01]\d$/.test(h)&&f.length===7)return{spel:'d',tag:+h[1],nr:+h[2],open:h[3]==='1',teller:+h[4],w:f};
   if(!/^p\d[abc]{1,3}$/.test(h)||!f.length||f.length%7)return null;const kaarten={};
   for(let i=0;i<f.length;i+=7){const w=f.slice(i,i+7);if(!/^[abc][0-7]/.test(w[0]))return null;kaarten[w[0][0].toUpperCase()]={kleur:GKL[+w[0][1]],w:[w[0].slice(2),...w.slice(1)]}}
   return{spel:'p',tag:+h[1],plek:[...h.slice(2).toUpperCase()],kaarten}}
@@ -189,7 +192,7 @@ function zender(bytes,band,lab){const p=plan(band),kl=Math.ceil((bytes.length+4)
     for(let r=0;r<6;r++){const x=new Float64Array(N),y=new Float64Array(N);for(let i=0;i<N;i++)x[i]=Math.max(-doel*.9,Math.min(doel*.9,re[i]*(r?1:sc)));fft(x,y,false);re.fill(0);im.fill(0);for(let k=p.a;k<p.b;k++){re[k]=x[k]*2/N;im[k]=y[k]*2/N}fft(re,im,true)}
     let m=0;for(const v of re)m=Math.max(m,Math.abs(v));const g=Math.min(top/doel,top/m);
     for(let i=-W;i<SY;i++){const w=i<0?.5-.5*Math.cos(Math.PI*(i+W)/W):i>=SY-W?.5+.5*Math.cos(Math.PI*(i-SY+W)/W):1;if(o+i>=0&&o+i<u.length)u[o+i]+=re[(i-CP+2*N)%N]*g*w}};
-  return{blok:(1+p.d)*SY,golf(van,aantal){const u=new Float32Array(CP*8+aantal*(1+p.d)*SY+SY+960);let o=CP*8;
+  return{blok:(1+p.d)*SY,golf(van,aantal,kort){let o=CP*(kort?4:8);const u=new Float32Array(o+aantal*(1+p.d)*SY+SY+960);
     // aanloop: sommige toestellen dempen het eerste stukje geluid
     const r=rnd(1);{const xr=p.zr.map(()=>r()<.5?-1:1),t=new Float32Array(2*SY);sym(xr,p.zi.map(()=>0),t,0);for(let i=0;i<o-200;i++)u[i]=t[i%N+CP]*Math.min(1,i/2000)*.7*Math.min(1,(o-200-i)/200)}
     for(let f=van;f<van+aantal;f++){sym(p.zr,p.zi,u,o);o+=SY;const n=f%NF,m=p.M[(kl-1)*NL+lab],fr=p.F[n],xr=new Float64Array(p.C*p.d),xi=new Float64Array(p.C*p.d);
@@ -252,8 +255,9 @@ function Ontvanger(_,band,bij,stand=()=>{}){const p=plan(band),FR=(1+p.d)*SY,R=1
         // gemiddelde en spreiding op de loodstoontjes geven de juiste schaal van de zachte bits
         const mu=c/p.P,va=Math.max(e/p.P-mu*mu,mu*mu*.02),sc=mu/Math.sqrt(va)*Math.sqrt(p.P)-(br0&&nr===0?0:br0?1.2:2);nr++;if(sc>gv&&mu>0&&(br0&&nr===1||sc>.8)){gv=sc;g={b,a:mu/va*2*Math.SQRT1_2}}}
       if(!g)continue;const of=f*p.E,pe=p.perm[f],sr2=p.scr[f];for(let i=0;i<p.E;i++){const z=pe[i],v=(z&1?g.b.Li:g.b.Lr)[p.dat[z>>1]]*g.a*sr2[i];L[buf[(of+i)%(3*K)]]+=Math.max(-14,Math.min(14,v))}}
-    stand(s.n,s.m);s.L=L.slice();const mee=sporen.filter(o=>o!==s&&o.m===s.m&&o.L&&!o.klaar&&o.goed>=1).map(o=>o.L);if(rest&&rest.m===s.m&&tot-rest.t<60*FS)mee.push(rest.L);const oud=mee.length>0;for(const q of mee)for(let i=0;i<L.length;i++)L[i]+=q[i];
-    if(!oud&&s.n*p.E<K*1.02)return;const u=ontcijfer(L,K);
+    stand(s.n,s.m);s.L=L.slice();const mee=sporen.filter(o=>o!==s&&o.m===s.m&&o.L&&!o.klaar&&o.goed>=1).map(o=>o.L);if(rest&&rest.m===s.m&&tot-rest.t<60*FS)mee.push(rest.L);const oud=mee.length>0;
+    let u=s.n*p.E<K*1.02?null:ontcijfer(L,K); // eerst op eigen kracht, dan pas met wat er eerder is gehoord
+    if(!u&&oud){for(const q of mee)for(let i=0;i<L.length;i++)L[i]+=q[i];u=ontcijfer(L,K)}
     if(u&&bij(u,{m:s.m,blokken:s.n,duur:(s.n+1/(1+p.d))*FR/FS,hulp:oud})!==false){s.klaar=true;s.Z=[];s.D=[];s.lo=[];rest=null;for(const o of [...sporen])if(o!==s&&o.m===s.m)sporen.splice(sporen.indexOf(o),1)}}
   function weg(s){if(s.m>=0&&!s.klaar&&s.L&&s.n>1){const L=s.L;if(rest&&rest.m===s.m&&tot-rest.t<60*FS)for(let i=0;i<L.length;i++)L[i]+=rest.L[i];rest={m:s.m,L,t:tot};if(!sporen.some(o=>o!==s&&o.m===s.m))bij(null,{m:s.m,blokken:s.n})}}
   function stap(){zoek();for(const s of [...sporen]){if(s.klaar){if(tot-s.piek>2*FR)sporen.splice(sporen.indexOf(s),1);continue}
@@ -262,9 +266,10 @@ function Ontvanger(_,band,bij,stand=()=>{}){const p=plan(band),FR=(1+p.d)*SY,R=1
   const voeg=v=>{ring[tot&Q]=v;if(++tot>=vlg){vlg+=N;stap()}};
   return{voer(x){for(let i=0;i<x.length;i++)voeg(x[i])}}}
 return{zender,Ontvanger,omzetter,FS}})();
-return{maakBerichten,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
+return{maakBerichten,maakSein,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
 
 const $=i=>document.getElementById(i),{OFDM,TOON,leesBericht}=GELUID;GELUID.oefen($('oefen').textContent);
+if(location.protocol==='http:'&&location.hostname!=='localhost')location.replace('https:'+location.href.slice(5)); // zonder https geen microfoon
 /* ---------- Tonen ---------- */
 let ronde=null,open=false,gezien=false,tik=0;
 const LIGT=matchMedia('(orientation:landscape)');
@@ -287,12 +292,16 @@ new ResizeObserver(pas).observe($('spel'));document.fonts?.ready.then(pas);
 $('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;gezien=true;teken()};
 /* ---------- Ontvangen ---------- */
 let laatst='',tijd=0;const stand=t=>{if($('stand').textContent!==t)$('stand').textContent=t};
-let al=-1;function binnen(b,merk){const m=leesBericht(b);if(!m)return false;tijd=performance.now();if(merk!=null)al=merk;stand('Luistert mee');const s=JSON.stringify(m);if(s===laatst)return true;laatst=s;
-  if(m.spel==='p'&&ronde?.spel==='p'&&ronde.tag===m.tag&&ronde.plek.join()===m.plek.join())ronde.kaarten={...ronde.kaarten,...m.kaarten};else{ronde=m;open=gezien=false}
+let al=-1;function binnen(b,merk){const m=leesBericht(b);if(!m)return false;tijd=performance.now();if(merk!=null)al=merk;stand('Luistert mee');
+  if(m.spel==='s'||m.spel==='d'&&ronde?.spel==='d'&&ronde.tag===m.tag&&ronde.w.join('|')===m.w.join('|')){ // seintje, of dezelfde kaart nog eens
+    if(ronde?.spel!=='d'||ronde.tag!==m.tag){stand('Kaart gemist. Vraag om het geluid nog eens.');return true}
+    if(m.teller===ronde.teller)return true;if(m.nr!==ronde.nr)gezien=false;ronde.teller=m.teller;ronde.nr=m.nr;open=m.open;gezien=gezien||open;tik=Date.now();teken();return true}
+  const s=JSON.stringify(m);if(s===laatst&&m.spel==='p')return true;laatst=s;
+  if(m.spel==='p'&&ronde?.spel==='p'&&ronde.tag===m.tag&&ronde.plek.join()===m.plek.join())ronde.kaarten={...ronde.kaarten,...m.kaarten};else{ronde=m;open=gezien=m.spel==='d'&&m.open}
   navigator.vibrate?.(60);teken();return true}
 // het staartje van een geluid dat al binnen is, telt niet als nieuw
 const nieuw=m=>performance.now()-tijd>(m!=null&&m===al?20e3:2500);
-const bezig=m=>{if(nieuw(m))stand('Ontvangt kaarten')},mis=m=>{if(nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
+const bezig=m=>{if((m==null||m>11)&&nieuw(m))stand('Ontvangt kaarten')},mis=m=>{if((m==null||m>11)&&nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
 let ctx=null,stroom=null,knoop=null,wek=null,aan=false;
 async function luister(){$('startmeld').textContent='';
   try{ctx??=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});if(ctx.state!=='running')ctx.resume();
@@ -300,10 +309,10 @@ async function luister(){$('startmeld').textContent='';
     stroom=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});try{sessionStorage.removeItem('mic')}catch{}
     if(ctx.state!=='running')await ctx.resume();const bron=ctx.createMediaStreamSource(stroom),rx=[],om=OFDM.omzetter(ctx.sampleRate);
     for(const b of ['laag','hoog'])rx.push(OFDM.Ontvanger(0,b,(d,i)=>d?binnen(d,i.m):mis(i.m),(n,m)=>bezig(m)),TOON.Ontvanger(OFDM.FS,b,d=>d?binnen(d):mis(),s=>{if(s>1)bezig()}));
-    knoop=ctx.createScriptProcessor(8192,1,1);const rij=[];let loopt=false;
+    knoop=ctx.createScriptProcessor(4096,1,1);const rij=[];let loopt=false;
     // opname en rekenwerk los van elkaar, zodat er geen geluid wegvalt terwijl er gerekend wordt
     const reken=()=>{const y=rij.shift();if(!y){loopt=false;return}const x=om(y);for(let o=0;o<x.length;o+=4096)for(const r of rx)try{r.voer(x.subarray(o,o+4096))}catch(e){console.error(e)}setTimeout(reken)};
-    knoop.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0).slice();rij.push(x);if(rij.length>60)rij.splice(0,40);let m=0;for(let i=0;i<x.length;i+=8)m+=x[i]*x[i];$('hoor').firstChild.style.width=Math.min(100,Math.max(0,(10*Math.log10(m/(x.length/8)+1e-9)+70)*1.7))+'%';if(!loopt){loopt=true;setTimeout(reken)}};
+    knoop.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0).slice();rij.push(x);if(rij.length>120)rij.splice(0,80);let m=0;for(let i=0;i<x.length;i+=8)m+=x[i]*x[i];$('hoor').firstChild.style.width=Math.min(100,Math.max(0,(10*Math.log10(m/(x.length/8)+1e-9)+70)*1.7))+'%';if(!loopt){loopt=true;setTimeout(reken)}};
     bron.connect(knoop);knoop.connect(ctx.destination);stroom.getAudioTracks()[0].onended=weg;
     aan=true;$('start').hidden=true;$('spel').hidden=$('voet').hidden=false;stand('Luistert mee');teken();wakker()
   }catch(e){sluit();$('startmeld').textContent=e?.name==='NotFoundError'?'Dit toestel heeft geen microfoon.':e?.name==='NotAllowedError'?'Zonder microfoon hoort je toestel de kaarten niet. Sta de microfoon toe bij de instellingen van deze site en tik nog eens.':'De microfoon werkt hier niet. Open deze pagina in Chrome of Safari.'}}
