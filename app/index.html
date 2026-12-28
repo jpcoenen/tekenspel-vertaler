@@ -357,6 +357,7 @@ body:has(#v-spelen[hidden]) claude-header #balk{display:none}body:not(:has(#v-sp
 #acties{display:flex;gap:6px;flex:none}#acties:empty{display:none}#acties button{min-width:44px}
 #dw-ander,#dk-opnieuw{flex:1}
 .gat{opacity:.55}
+#dd [data-alleen]{background:color-mix(in oklab,var(--gon) 16%,transparent);padding:10px 16px}#dd [data-alleen] i{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;flex:none;display:grid;place-items:center}#dd [data-alleen][aria-pressed=true] i::after{content:"";width:10px;height:10px;border-radius:2px;background:currentColor}
 [data-stuur] svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [data-stuur].speelt{position:relative;overflow:hidden}[data-stuur].speelt::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:100%;background:currentColor;transform-origin:left;animation:loop var(--duur) linear both}
 @keyframes loop{from{transform:scaleX(0)}}
@@ -402,18 +403,16 @@ function pakuit(b){const m=vers();let lo=0,r=U-1,c=0,p=0,h='|',o='';const nb=()=
 const KL=['groen','geel','oranje','paars','zwart'];
 const rondeTekst=k=>k.map(([kl,w])=>Math.max(0,KL.indexOf(kl))+w.join('|')).join('|');
 const tekstRonde=t=>{const d=t.split('|');if(d.length%7)return null;const u=[];for(let i=0;i<d.length;i+=7){const w=d.slice(i,i+7);u.push([KL[+w[0][0]]||'zwart',[w[0].slice(1),...w.slice(1)]])}return u};
-// Berichten: p = Pictomania (tafel met A, B, C), d = Doodle Dash (kaart plus gekozen nummer).
+// Berichten: p = Pictomania (tafel met A, B, C), w = Doodle Dash (het gekozen woord).
 // Een te lange ronde gaat in delen; het volgnummer zegt welke delen bij elkaar horen.
-// s = seintje bij een Doodle Dash-kaart die gasten al hebben: welk woord, en open of dicht. De teller (0-9) maakt elk seintje uniek.
+// Bij Doodle Dash reist het woord zelf mee met 'toon', zodat gasten niets vooraf hoeven te ontvangen. De teller maakt elk bericht uniek.
 const GKL=['groen','geel','oranje','rood','blauw','paars','roze','zwart'];
 const kaal=w=>[...String(w??'').replace(/[‘’´`]/g,"'").replace(/[“”„]/g,'"').replace(/[–—]/g,'-').replace(/[|~^\s]+/g,' ').trim()].map(c=>NR.has(c.toLowerCase())?c:(b=>NR.has(b.toLowerCase())?b:'')(c.normalize('NFD')[0])).join('').slice(0,70)||'?';
-function maakBerichten(i,tag){tag%=10;if(i.spel==='d')return[pak(`d${tag}${i.nr}${i.open?1:0}${i.teller%10}|${i.w.map(kaal).join('|')}`)];
+function maakBerichten(i,tag){tag%=10;if(i.spel==='w')return[pak(i.doe==='toon'?`w${i.teller%10}1|${kaal(i.w)}`:`w${i.teller%10}${i.doe==='verberg'?0:2}`)];
   const l=['A','B','C'].filter(p=>i.kaarten[p]),deel=ps=>pak(`p${tag}${l.join('').toLowerCase()}|`+ps.map(p=>p.toLowerCase()+Math.max(0,GKL.indexOf(i.kaarten[p].kleur))+i.kaarten[p].w.map(kaal).join('|')).join('|'));
   const een=deel(l);return een.length<=230?[een]:l.map(p=>deel([p]))}
-const maakSein=(i,tag)=>pak(`s${tag%10}${i.nr}${i.open?1:0}${i.teller%10}`);
-function leesBericht(b){const t=pakuit(b);if(!t)return null;if(/^s\d[1-7][01]\d$/.test(t))return{spel:'s',tag:+t[1],nr:+t[2],open:t[3]==='1',teller:+t[4]};
-  const f=t.split('|'),h=f.shift();
-  if(/^d\d[1-7][01]\d$/.test(h)&&f.length===7)return{spel:'d',tag:+h[1],nr:+h[2],open:h[3]==='1',teller:+h[4],w:f};
+function leesBericht(b){const t=pakuit(b);if(!t)return null;const f=t.split('|'),h=f.shift();
+  if(/^w\d[012]$/.test(h))return h[2]==='1'?f.length===1&&f[0]?{spel:'w',teller:+h[1],doe:'toon',w:f[0]}:null:f.length?null:{spel:'w',teller:+h[1],doe:h[2]==='0'?'verberg':'nieuw'};
   if(!/^p\d[abc]{1,3}$/.test(h)||!f.length||f.length%7)return null;const kaarten={};
   for(let i=0;i<f.length;i+=7){const w=f.slice(i,i+7);if(!/^[abc][0-7]/.test(w[0]))return null;kaarten[w[0][0].toUpperCase()]={kleur:GKL[+w[0][1]],w:[w[0].slice(2),...w.slice(1)]}}
   return{spel:'p',tag:+h[1],plek:[...h.slice(2).toUpperCase()],kaarten}}
@@ -591,7 +590,7 @@ function Ontvanger(_,band,bij,stand=()=>{}){const p=plan(band),FR=(1+p.d)*SY,R=1
   const voeg=v=>{ring[tot&Q]=v;if(++tot>=vlg){vlg+=N;stap()}};
   return{voer(x){for(let i=0;i<x.length;i++)voeg(x[i])}}}
 return{zender,Ontvanger,omzetter,FS}})();
-return{maakBerichten,maakSein,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
+return{maakBerichten,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -901,13 +900,13 @@ let dd={kaart:null,nr:0,gehad:[],lezen:0,puls:0,fout:''},ddOpen=false,ddGezien=f
 function zetDd(d){ // alle schermen zien dezelfde kaart, hetzelfde woord, en of het open ligt
   const andere=d.kaart!==dd.kaart;if(andere)ddOpen=ddGezien=false;
   dd={kaart:d.kaart||null,nr:d.nr||0,gehad:d.gehad||[],lezen:d.lezen||0,fout:d.fout||'',puls:Date.now()};const w={...dd,open:ddOpen,ts:ddTs=Date.now()};teken();ddBezig++;
-  const p=ddRij.then(()=>db.doc('doodle/nu').set(w));ddRij=p.catch(()=>{}).then(()=>{ddBezig--});if(andere&&d.kaart)vanzelf();return p}
+  const p=ddRij.then(()=>db.doc('doodle/nu').set(w));ddRij=p.catch(()=>{}).then(()=>{ddBezig--});if(andere&&d.kaart)sein('nieuw');return p}
 function ontvangDd(d){
   if(ddBezig||d.ts===ddTs)return;
   if(d.kaart!==dd.kaart||d.lezen||(d.nr||0)!==dd.nr){ddOpen=ddGezien=false;if(view==='doodle'&&!ctl&&bericht){bericht='';let_=false;acties=[]}}
   dd={kaart:d.kaart||null,nr:d.nr||0,gehad:Array.isArray(d.gehad)?d.gehad:[],lezen:d.lezen||0,fout:d.fout||'',puls:d.puls||0};
   const o=!!d.open&&!d.lezen&&Date.now()-(d.ts||0)<3e5;if(o!==ddOpen&&(o||'open' in d)){ddOpen=o;if(o)ddGezien=true} // een woord dat nog van een vorige keer open staat, blijft dicht
-  sein();straks()}
+  straks()}
 function kiesNr(gehad=[]){ // willekeurig, en pas opnieuw als alle zeven geweest zijn
   let over=[1,2,3,4,5,6,7].filter(n=>!gehad.includes(n));if(!over.length){over=[1,2,3,4,5,6,7].filter(n=>n!==gehad.at(-1));gehad=[]}
   const nr=over[Math.floor(Math.random()*over.length)];return{nr,gehad:[...gehad,nr]}}
@@ -944,10 +943,11 @@ function tekenDoodle(){
   if(leest||(s==='bezig'&&!leest)){h=`${POTLOOD}<h1 class="punt">${leest?'Kaart lezen':'Vertalen'}</h1>`;b=ctl?'<button data-stop>Stop</button>':''}
   else if(s==='leeg'){h=`${POTLOOD}<h1>${kijker?'Wacht op een kaart':'Scan een kaart'}</h1><p>${kijker?'Zodra iemand een kaart scant, verschijnt hij hier.':kanFoto||!klaarmetladen?'De app kiest een woord en houdt het verborgen.':'Log in deze browser in op Claude om te kunnen scannen.'}</p>`;b=foto('hoofd')}
   else if(s==='fout'){h='<h1>Nog niet vertaald</h1>';b=`<button data-ddvertaal class="hoofd" ${sample?'':'disabled'}>Vertaal nu</button>`+foto('')}
+  else if(ddOpen&&ddAlleen){h=`${POTLOOD}<h1>Het woord staat op de andere schermen</h1>`;b='<button class="hoofd verberg" data-verberg>Verberg woord</button><button data-stuur></button><button data-ander>Ander woord</button>'}
   else if(ddOpen){h=`<div id="ddwoord"><b lang="nl">${esc(k.nl[(dd.nr||1)-1].nl)}</b></div>`;b='<button class="hoofd verberg" data-verberg>Verberg woord</button><button data-stuur></button><button data-ander>Ander woord</button>'}
-  else{h=`<h1>${ddGezien?'Het woord is verborgen':'De kaart is klaar'}</h1><p>${ddGezien?'Is iedereen klaar met tekenen, dan mag de rader kijken.':'Rader, ogen dicht. Tik daarna op Toon woord.'}</p>`;
-    b=`<button class="hoofd verberg" data-toon>${ddGezien?'Toon nog eens':'Toon woord'}</button><button data-stuur></button>${ddGezien?'<button data-volgend>Volgend woord</button>':''}`+foto('')}
-  const el=$('dd');el.className=ddOpen?'woord':'';if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
+  else{h=`<h1>${ddGezien?'Het woord is verborgen':'De kaart is klaar'}</h1><p>${ddGezien?'Is iedereen klaar met tekenen, dan mag de rader kijken.':ddAlleen?'Rader, kijk niet naar de andere schermen.':'Rader, ogen dicht. Tik daarna op Toon woord.'}</p><button data-alleen aria-pressed="${ddAlleen}"><i></i>Alleen op de andere schermen tonen</button>`;
+    b=`<button class="hoofd verberg" data-toon>${ddGezien?'Toon nog eens':'Toon woord'}</button>${ddGezien?'<button data-stuur></button>':''}${ddGezien?'<button data-volgend>Volgend woord</button>':''}`+foto('')}
+  const el=$('dd');el.className=ddOpen&&!ddAlleen?'woord':'';if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
   const bk=$('ddbalk');if(bk.dataset.h!==b){bk.innerHTML=b;bk.dataset.h=b}bk.hidden=!b;tekenStuur();
   const t=ddOpen?'':bericht||(weg?'De telefoon reageert niet meer. Maak een nieuwe foto.':!k&&!leest?dd.fout:'');
   $('ddmeld').hidden=!t;$('ddmeld').innerHTML=t?`<p>${esc(t)}</p>${acties.map((x,i)=>`<button data-actie="${i}">${esc(x[0])}</button>`).join('')}${bericht?'<button data-ddsluit aria-label="Sluit melding">✕</button>':''}`:'';
@@ -1159,7 +1159,7 @@ $('dm-auto').onchange=()=>{geluid.auto=$('dm-auto').checked;bewaarGeluid();if(ge
 
 /* ---------- Kaarten met geluid naar gasten sturen ---------- */
 GELUID.oefen($('oefen').textContent);
-const geluid={band:'hoog',auto:true,nu:null,duur:0,uit:null,tag:Math.random()*10|0,lab:Math.random()*4|0,teller:Math.random()*10|0,dd:null,stand:'',kort:null};
+const geluid={band:'hoog',auto:true,nu:null,duur:0,uit:null,tag:Math.random()*10|0,lab:Math.random()*4|0,teller:Math.random()*10|0,kort:null};
 try{Object.assign(geluid,JSON.parse(localStorage.getItem('gasten')||'{}'))}catch{}
 const bewaarGeluid=()=>{try{localStorage.setItem('gasten',JSON.stringify({band:geluid.band,auto:geluid.auto}))}catch{}};
 let klankbord=null;
@@ -1167,38 +1167,35 @@ async function klank(){klankbord??=new (window.AudioContext||window.webkitAudioC
 document.addEventListener('pointerup',()=>{if(geluid.auto)klank().catch(()=>{})}); // geluid mag pas na een tik; zo staat het klaar voor de volgende scan
 const rijW=k=>k.nl.map(w=>w.nl);
 function teSturen(){ // wat er nu op tafel ligt, of null
-  if(view==='doodle'){const k=kaarten.get(dd.kaart);return stand(k)==='klaar'&&!ddLeest&&!dd.lezen?{spel:'d',nr:dd.nr||1,open:ddOpen,w:rijW(k)}:null}
+  if(view==='doodle'){const k=kaarten.get(dd.kaart);return stand(k)==='klaar'&&!ddLeest&&!dd.lezen&&ddGezien?{spel:'w',doe:ddOpen?'toon':'verberg',w:rijW(k)[(dd.nr||1)-1]}:null}
   const l=PLEK.filter(p=>kaarten.get(tafel[p]));if(!l.length||l.some(p=>stand(kaarten.get(tafel[p]))!=='klaar')||inlezen||tafel.lezen||tafel.wacht)return null;
   return{spel:'p',kaarten:Object.fromEntries(l.map(p=>{const k=kaarten.get(tafel[p]);return[p,{kleur:k.kleur,w:rijW(k)}]}))}}
 const tekenStuur=()=>{const aan=!!geluid.nu;for(const b of document.querySelectorAll('[data-stuur]')){const st=aan?'1':'0';if(b.dataset.st!==st){b.dataset.st=st;b.classList.toggle('speelt',aan);b.style.setProperty('--duur',geluid.duur+'s');b.setAttribute('aria-label',aan?'Stop het geluid':'Stuur de kaarten naar gasten met geluid');b.innerHTML=(aan?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>')+(b.id==='stuur'?`<span>${aan?'Stop':'Stuur'}</span>`:'')}}
   $('stuur').hidden=!aan&&!teSturen()};
-// Hebben gasten de Doodle Dash-kaart al, dan is een kort seintje genoeg voor toon, verberg en een ander woord
-const ddStand=()=>`${dd.nr||1}${ddOpen?1:0}`;
-function sein(){const i=geluid.dd;if(!i||i.kaart!==dd.kaart||dd.lezen||view!=='doodle')return false;const s=ddStand();if(s===geluid.stand)return true;
-  geluid.stand=s;geluid.teller=(geluid.teller+1)%10;
-  if(geluid.nu){geluid.opnieuw=true;geluid.nu.stop();return true} // de kaart zelf klonk nog: stuur hem opnieuw, met de nieuwe stand
-  geluid.kort?.stop();
-  klank().then(c=>{const{OFDM}=GELUID,z=OFDM.zender(GELUID.maakSein({nr:dd.nr||1,open:ddOpen,teller:geluid.teller},i.tag),geluid.band,geluid.lab=(geluid.lab+1)%4),g=z.golf(0,geluid.band==='hoog'?8:4,true);
-    const b=c.createBuffer(1,g.length,OFDM.FS),k=c.createBufferSource();b.getChannelData(0).set(g);k.buffer=b;k.connect(c.destination);k.onended=()=>{if(geluid.kort===k)geluid.kort=null};geluid.kort=k;k.start()}).catch(()=>{});
-  return true}
+// Doodle Dash: het toestel waarop je tikt, stuurt meteen het woord (of 'verberg') mee. Gasten hoeven dus niets vooraf te hebben.
+let ddAlleen=false;try{ddAlleen=localStorage.getItem('ddAlleen')==='1'}catch{} // het woord alleen op de andere schermen
+function sein(doe){if(!geluid.auto&&!geluid.ooit&&!ddAlleen)return;const k=kaarten.get(dd.kaart);if(doe==='toon'&&!k?.nl)return;geluid.kort?.stop();geluid.nu?.stop();
+  const w=k?.nl?.[(dd.nr||1)-1].nl,band=geluid.band,mijn=geluid.beurt=(geluid.beurt||0)+1;
+  klank().then(c=>{if(mijn!==geluid.beurt)return;const{OFDM}=GELUID,[b]=GELUID.maakBerichten({spel:'w',doe,w,teller:geluid.teller=(geluid.teller+1)%10},0),z=OFDM.zender(b,band,geluid.lab=(geluid.lab+1)%4),g=z.golf(0,band==='hoog'?8+Math.ceil(b.length/5):4+Math.ceil(b.length/20),true);
+    const u=c.createBuffer(1,g.length,OFDM.FS),s=c.createBufferSource();u.getChannelData(0).set(g);s.buffer=u;s.connect(c.destination);s.onended=()=>{if(geluid.kort===s)geluid.kort=null};geluid.kort=s;s.start()})
+    .catch(()=>{if(ddAlleen&&doe==='toon')toon('Geluid afspelen lukt nu niet. Tik nog eens op Toon woord.',true)})}
 async function stuur(extra,stil){
   if(geluid.nu){geluid.nu.stop();return}const i=teSturen();if(!i)return;
   try{const c=await klank(),sl=JSON.stringify(i),{OFDM,TOON}=GELUID,band=geluid.band;geluid.kort?.stop();
-    if(geluid.uit?.sl!==sl){geluid.uit={sl,delen:GELUID.maakBerichten({...i,teller:geluid.teller},geluid.tag=i.spel==='d'&&geluid.dd?.kaart===dd.kaart?geluid.dd.tag:(geluid.tag+1)%10).map(b=>({b,lab:geluid.lab=(geluid.lab+1)%4,z:{},n:{laag:0,hoog:0}}))}}
-    if(i.spel==='d'){geluid.dd={kaart:dd.kaart,tag:geluid.tag};geluid.stand=ddStand()}
+    if(geluid.uit?.sl!==sl){geluid.uit={sl,delen:GELUID.maakBerichten({...i,teller:geluid.teller=(geluid.teller+1)%10},geluid.tag=(geluid.tag+1)%10).map(b=>({b,lab:geluid.lab=(geluid.lab+1)%4,z:{},n:{laag:0,hoog:0}}))}}
+    geluid.ooit=true;
     const golven=[];for(const m of geluid.uit.delen){const z=m.z[band]??=OFDM.zender(m.b,band,m.lab),n=Math.ceil((band==='hoog'?3+m.b.length/70:1.5+m.b.length/200)*OFDM.FS/z.blok);golven.push(z.golf(m.n[band],n));m.n[band]+=n}
     if(extra)for(const m of geluid.uit.delen)golven.push(TOON.golf(m.b,OFDM.FS,band,0)); // trage tonen: die kunnen tegen bewegen
     const len=golven.reduce((a,g)=>a+g.length,0),buf=c.createBuffer(1,len,OFDM.FS);let o=0;for(const g of golven){buf.getChannelData(0).set(g,o);o+=g.length}
     const s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);geluid.nu=s;geluid.duur=len/OFDM.FS;let weg=false;
     if(extra)toon('Speelt langer en trager. Stop zodra iedereen de kaarten heeft.');s.start();teken();const stop=s.stop.bind(s);s.stop=()=>{weg=true;stop()};
     await new Promise(r=>s.onended=r);geluid.nu=null;
-    if(geluid.opnieuw){geluid.opnieuw=false;return stuur(extra,stil)}
     if(ctl||stil||let_&&bericht){teken();return}const t=weg?'Geluid gestopt.':extra?'Nog eens verstuurd.':'Verstuurd met geluid.';toon(t,false,[['Extra zeker',()=>stuur(true)]]);setTimeout(()=>{if(bericht===t&&!geluid.nu)toon('')},15e3)
   }catch(e){geluid.nu=null;toon('Geluid afspelen lukt nu niet. Tik op de geluidsknop.',true)}}
 let autoNr=0;
 async function vanzelf(){if(!geluid.auto)return;const mijn=++autoNr; // wacht tot het lezen en vertalen klaar is, en stuur dan alleen wat gasten nog niet hebben
   for(let n=0;n<40;n++){await new Promise(r=>setTimeout(r,250));if(mijn!==autoNr)return;if(ctl){n=0;continue}const i=teSturen();if(!i)continue;
-    if(i.spel==='d'?geluid.dd?.kaart===dd.kaart:geluid.uit?.sl===JSON.stringify(i)){if(n<8)continue;return}
+    if(i.spel!=='p')return;if(geluid.uit?.sl===JSON.stringify(i)){if(n<8)continue;return}
     if(geluid.nu){geluid.nu.stop();await new Promise(r=>setTimeout(r,150))}return stuur(false,true)}}
 $('dm-kopie').onclick=async()=>{const b=$('dm-kopie');try{await navigator.clipboard.writeText(b.dataset.link);b.textContent='Gekopieerd'}catch{b.textContent='Kopiëren lukt hier niet'}};
 let kijker=false; // wie alleen mag meekijken, krijgt geen knoppen die toch geweigerd worden
@@ -1206,9 +1203,10 @@ let kijker=false; // wie alleen mag meekijken, krijgt geen knoppen die toch gewe
 /* ---------- Bediening ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('stuur' in d){stuur();return}
-  if('toon' in d||'verberg' in d){if(Date.now()-ddTik<350)return;ddTik=Date.now();ddOpen='toon' in d;ddGezien=true;if(kijker)teken();else doe(()=>zetDd(dd));sein();return} // een dubbele tik telt als één
-  if('ander' in d){doe(ander);sein();return}
-  if('volgend' in d){ddGezien=false;doe(ander);sein();return}
+  if('toon' in d||'verberg' in d){if(Date.now()-ddTik<350)return;ddTik=Date.now();ddOpen='toon' in d;ddGezien=true;if(kijker)teken();else doe(()=>zetDd(dd));sein(ddOpen?'toon':'verberg');return} // een dubbele tik telt als één
+  if('ander' in d){doe(ander);sein('toon');return}
+  if('alleen' in d){ddAlleen=!ddAlleen;try{localStorage.setItem('ddAlleen',ddAlleen?'1':'')}catch{}teken();return}
+  if('volgend' in d){ddGezien=false;doe(ander);sein('nieuw');return}
   if('stop' in d){ctl?.abort();return}
   if('ddvertaal' in d){ddVertaal();return}
   if('ddsluit' in d){toon('');return}

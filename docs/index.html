@@ -80,18 +80,16 @@ function pakuit(b){const m=vers();let lo=0,r=U-1,c=0,p=0,h='|',o='';const nb=()=
 const KL=['groen','geel','oranje','paars','zwart'];
 const rondeTekst=k=>k.map(([kl,w])=>Math.max(0,KL.indexOf(kl))+w.join('|')).join('|');
 const tekstRonde=t=>{const d=t.split('|');if(d.length%7)return null;const u=[];for(let i=0;i<d.length;i+=7){const w=d.slice(i,i+7);u.push([KL[+w[0][0]]||'zwart',[w[0].slice(1),...w.slice(1)]])}return u};
-// Berichten: p = Pictomania (tafel met A, B, C), d = Doodle Dash (kaart plus gekozen nummer).
+// Berichten: p = Pictomania (tafel met A, B, C), w = Doodle Dash (het gekozen woord).
 // Een te lange ronde gaat in delen; het volgnummer zegt welke delen bij elkaar horen.
-// s = seintje bij een Doodle Dash-kaart die gasten al hebben: welk woord, en open of dicht. De teller (0-9) maakt elk seintje uniek.
+// Bij Doodle Dash reist het woord zelf mee met 'toon', zodat gasten niets vooraf hoeven te ontvangen. De teller maakt elk bericht uniek.
 const GKL=['groen','geel','oranje','rood','blauw','paars','roze','zwart'];
 const kaal=w=>[...String(w??'').replace(/[‘’´`]/g,"'").replace(/[“”„]/g,'"').replace(/[–—]/g,'-').replace(/[|~^\s]+/g,' ').trim()].map(c=>NR.has(c.toLowerCase())?c:(b=>NR.has(b.toLowerCase())?b:'')(c.normalize('NFD')[0])).join('').slice(0,70)||'?';
-function maakBerichten(i,tag){tag%=10;if(i.spel==='d')return[pak(`d${tag}${i.nr}${i.open?1:0}${i.teller%10}|${i.w.map(kaal).join('|')}`)];
+function maakBerichten(i,tag){tag%=10;if(i.spel==='w')return[pak(i.doe==='toon'?`w${i.teller%10}1|${kaal(i.w)}`:`w${i.teller%10}${i.doe==='verberg'?0:2}`)];
   const l=['A','B','C'].filter(p=>i.kaarten[p]),deel=ps=>pak(`p${tag}${l.join('').toLowerCase()}|`+ps.map(p=>p.toLowerCase()+Math.max(0,GKL.indexOf(i.kaarten[p].kleur))+i.kaarten[p].w.map(kaal).join('|')).join('|'));
   const een=deel(l);return een.length<=230?[een]:l.map(p=>deel([p]))}
-const maakSein=(i,tag)=>pak(`s${tag%10}${i.nr}${i.open?1:0}${i.teller%10}`);
-function leesBericht(b){const t=pakuit(b);if(!t)return null;if(/^s\d[1-7][01]\d$/.test(t))return{spel:'s',tag:+t[1],nr:+t[2],open:t[3]==='1',teller:+t[4]};
-  const f=t.split('|'),h=f.shift();
-  if(/^d\d[1-7][01]\d$/.test(h)&&f.length===7)return{spel:'d',tag:+h[1],nr:+h[2],open:h[3]==='1',teller:+h[4],w:f};
+function leesBericht(b){const t=pakuit(b);if(!t)return null;const f=t.split('|'),h=f.shift();
+  if(/^w\d[012]$/.test(h))return h[2]==='1'?f.length===1&&f[0]?{spel:'w',teller:+h[1],doe:'toon',w:f[0]}:null:f.length?null:{spel:'w',teller:+h[1],doe:h[2]==='0'?'verberg':'nieuw'};
   if(!/^p\d[abc]{1,3}$/.test(h)||!f.length||f.length%7)return null;const kaarten={};
   for(let i=0;i<f.length;i+=7){const w=f.slice(i,i+7);if(!/^[abc][0-7]/.test(w[0]))return null;kaarten[w[0][0].toUpperCase()]={kleur:GKL[+w[0][1]],w:[w[0].slice(2),...w.slice(1)]}}
   return{spel:'p',tag:+h[1],plek:[...h.slice(2).toUpperCase()],kaarten}}
@@ -269,23 +267,23 @@ function Ontvanger(_,band,bij,stand=()=>{}){const p=plan(band),FR=(1+p.d)*SY,R=1
   const voeg=v=>{ring[tot&Q]=v;if(++tot>=vlg){vlg+=N;stap()}};
   return{voer(x){for(let i=0;i<x.length;i++)voeg(x[i])}}}
 return{zender,Ontvanger,omzetter,FS}})();
-return{maakBerichten,maakSein,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
+return{maakBerichten,leesBericht,TOON,OFDM,oefen:t=>{OEFEN=t.trim()}}})();
 
 const $=i=>document.getElementById(i),{OFDM,TOON,leesBericht}=GELUID;GELUID.oefen($('oefen').textContent);
 if(location.protocol==='http:'&&location.hostname!=='localhost')location.replace('https:'+location.href.slice(5)); // zonder https geen microfoon
 /* ---------- Tonen ---------- */
-let ronde=null,open=false,gezien=false,tik=0;
+let ronde=null,open=false,tik=0;
 const LIGT=matchMedia('(orientation:landscape)');
-function teken(){const p=ronde?.spel==='p',d=ronde?.spel==='d';$('wacht').hidden=!!ronde;$('tafel').hidden=!p;$('dicht').hidden=!d||open;$('woord').hidden=!d||!open;$('wissel').hidden=!d;
+function teken(){const p=ronde?.spel==='p',d=ronde?.spel==='w';$('wacht').hidden=!!ronde;$('tafel').hidden=!p;$('dicht').hidden=!d||open;$('woord').hidden=!d||!open;$('wissel').hidden=!d||!ronde.w;
   document.documentElement.dataset.k=p?ronde.kaarten[ronde.plek.find(q=>ronde.kaarten[q])].kleur:'';
-  if(d){$('dicht').children[0].textContent=gezien?'Het woord is verborgen':'De kaart is klaar';$('dicht').children[1].textContent=gezien?'Is iedereen klaar met tekenen, dan mag de rader kijken.':'Rader, ogen dicht. Tik daarna op Toon woord.';
-    $('wissel').textContent=open?'Verberg woord':gezien?'Toon nog eens':'Toon woord';$('woord').firstChild.textContent=open?ronde.w[ronde.nr-1]:''}
+  if(d){$('dicht').children[0].textContent=ronde.w?'Het woord is verborgen':'Wacht op het woord';$('dicht').children[1].textContent=ronde.w?'Is iedereen klaar met tekenen, dan mag de rader kijken.':'Rader, kijk niet op dit scherm.';
+    $('wissel').textContent=open?'Verberg woord':'Toon nog eens';$('woord').firstChild.textContent=open?ronde.w:''}
   if(p)$('tafel').replaceChildren(...ronde.plek.map(q=>{const k=ronde.kaarten[q],s=document.createElement('section'),b=document.createElement('b');b.textContent=q;s.className='kaart';s.setAttribute('aria-label','Kaart '+q);s.append(b);
     if(!k){s.classList.add('leeg');s.append('Volgt');return s}s.dataset.k=k.kleur;const o=document.createElement('ol');o.append(...k.w.map((w,i)=>{const l=document.createElement('li'),n=document.createElement('i'),t=document.createElement('span');n.textContent=i+1;t.textContent=w;l.append(n,t);return l}));s.append(o);return s}));
   pas()}
 const zoek=(lo,hi,past)=>{if(past(hi))return;for(let i=0;i<12;i++){const m=(lo+hi)/2;past(m)?lo=m:hi=m}past(lo)};
 function pas(){
-  if(ronde?.spel==='d'&&open){const v=$('woord'),b=v.firstChild,w=v.clientWidth-32,h=v.clientHeight-32;if(w>0)zoek(16,260,f=>{b.style.fontSize=f+'px';return b.scrollWidth<=w&&b.offsetWidth<=w&&b.offsetHeight<=h})}
+  if(ronde?.spel==='w'&&open){const v=$('woord'),b=v.firstChild,w=v.clientWidth-32,h=v.clientHeight-32;if(w>0)zoek(16,260,f=>{b.style.fontSize=f+'px';return b.scrollWidth<=w&&b.offsetWidth<=w&&b.offsetHeight<=h})}
   if(ronde?.spel!=='p')return;const t=$('tafel'),ks=[...t.querySelectorAll('.kaart:not(.leeg)')];if(!ks.length||!t.clientHeight)return;
   // Eén lettergrootte voor de hele tafel. Liggend zijn alle rijen even hoog, zodat elk nummer op alle kaarten op dezelfde hoogte staat.
   // Staand (los) krijgt alleen een woord met meer regels een hogere rij.
@@ -305,19 +303,19 @@ function pas(){
   ol.forEach((o,k)=>{const n=los?k*7:0,m=rij.slice(n,n+7);if(over)ks[k].style.minHeight=ks[k].offsetHeight-o.clientHeight+som(m)+'px';
     const y=(m[6]-hoog[n+6])/2-rand;m[6]-=y;o.style.gridTemplateRows=m.map(x=>x+'px').join(' ');o.style.setProperty('--schuif',y+'px')})}
 new ResizeObserver(pas).observe($('spel'));document.fonts?.ready.then(pas);
-$('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;gezien=true;teken()};
+$('wissel').onclick=()=>{if(Date.now()-tik<350)return;tik=Date.now();open=!open;teken()};
 /* ---------- Ontvangen ---------- */
 let laatst='',tijd=0;const stand=t=>{if($('stand').textContent!==t)$('stand').textContent=t};
-let al=-1;function binnen(b,merk){const m=leesBericht(b);if(!m)return false;tijd=performance.now();if(merk!=null)al=merk;stand('Luistert mee');
-  if(m.spel==='s'||m.spel==='d'&&ronde?.spel==='d'&&ronde.tag===m.tag&&ronde.w.join('|')===m.w.join('|')){ // seintje, of dezelfde kaart nog eens
-    if(ronde?.spel!=='d'||ronde.tag!==m.tag){stand('Kaart gemist. Vraag om het geluid nog eens.');return true}
-    if(m.teller===ronde.teller)return true;if(m.nr!==ronde.nr)gezien=false;ronde.teller=m.teller;ronde.nr=m.nr;open=m.open;gezien=gezien||open;tik=Date.now();teken();return true}
-  const s=JSON.stringify(m);if(s===laatst&&m.spel==='p')return true;laatst=s;
-  if(m.spel==='p'&&ronde?.spel==='p'&&ronde.tag===m.tag&&ronde.plek.join()===m.plek.join())ronde.kaarten={...ronde.kaarten,...m.kaarten};else{ronde=m;open=gezien=m.spel==='d'&&m.open}
+let al=-1,al2=-1,tijd2=0;function binnen(b,merk){const m=leesBericht(b);if(!m)return false;tijd=performance.now();if(merk!=null)al=merk;stand('Luistert mee');
+  if(m.spel==='w'){ // hetzelfde geluid kan twee keer worden herkend; een later bericht telt altijd
+    if(m.teller===al2&&performance.now()-tijd2<6e3)return true;al2=m.teller;tijd2=performance.now();
+    ronde={spel:'w',w:m.doe==='toon'?m.w:m.doe==='verberg'&&ronde?.spel==='w'?ronde.w:''};open=m.doe==='toon';tik=Date.now();if(open)navigator.vibrate?.(60);teken();return true}
+  const s=JSON.stringify(m);if(s===laatst&&ronde?.spel==='p')return true;laatst=s;
+  if(m.spel==='p'&&ronde?.spel==='p'&&ronde.tag===m.tag&&ronde.plek.join()===m.plek.join())ronde.kaarten={...ronde.kaarten,...m.kaarten};else{ronde=m;open=false}
   navigator.vibrate?.(60);teken();return true}
 // het staartje van een geluid dat al binnen is, telt niet als nieuw
 const nieuw=m=>performance.now()-tijd>(m!=null&&m===al?20e3:2500);
-const bezig=m=>{if((m==null||m>11)&&nieuw(m))stand('Ontvangt kaarten')},mis=m=>{if((m==null||m>11)&&nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
+const bezig=m=>{if((m==null||m>11)&&nieuw(m))stand('Ontvangt')},mis=m=>{if((m==null||m>11)&&nieuw(m))stand('Niet goed verstaan. Vraag om Extra zeker.')};
 let ctx=null,stroom=null,knoop=null,wek=null,aan=false;
 async function luister(){$('startmeld').textContent='';
   try{ctx??=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});if(ctx.state!=='running')ctx.resume();
